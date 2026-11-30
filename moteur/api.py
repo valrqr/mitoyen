@@ -123,6 +123,7 @@ import bulletin  # noqa: E402
 import consultation  # noqa: E402
 import rappel_ag  # noqa: E402
 import absence  # noqa: E402
+import obligations  # noqa: E402
 import quote_part  # noqa: E402
 import releve  # noqa: E402
 import ag_bref  # noqa: E402
@@ -231,6 +232,9 @@ def rapport_echeancier(copro: str, fiche: dict, au: date, horizon: int) -> dict:
     syndic = next((c for c in fiche["coproprietaires"] if c["id"] == sid), {})
     alertes = echeances(fiche, au, horizon, plan_travaux.charger_suivi(DOSSIER_DATA, copro))
     alertes += alertes_impayes(copro, fiche, au)
+    alertes += obligations.alertes(fiche, obligations_de(copro, fiche, au), au, horizon)
+    ordre = {"urgent": 0, "important": 0, "a_prevoir": 1, "info": 2, "depasse": 3}
+    alertes.sort(key=lambda a: (ordre.get(a["niveau"], 1), a["date"] or "9999"))
     return {
         "copro": copro, "copropriete": fiche["copropriete"]["nom"],
         "au": au.isoformat(), "au_fr": f"{au:%d/%m/%Y}", "horizon_jours": horizon,
@@ -239,6 +243,10 @@ def rapport_echeancier(copro: str, fiche: dict, au: date, horizon: int) -> dict:
         "nb_urgentes": sum(1 for a in alertes if a["niveau"] == "urgent"),
         "alertes": alertes,
     }
+
+
+def obligations_de(copro: str, fiche: dict, au: date) -> list[dict]:
+    return obligations.evaluer(fiche, obligations.declarations(DOSSIER_DATA, copro), au)
 
 
 def alertes_impayes(copro: str, fiche: dict, au: date) -> list[dict]:

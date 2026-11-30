@@ -57,6 +57,14 @@ Le lien « Je pars en vacances », en bas du menu, ouvre l'écran d'absence. Le 
 
 Au-delà de trois mois, Mitoyen refuse : ce n'est plus une absence, il faut désigner un nouveau syndic. « Je suis rentré » supprime l'absence et éteint le lien du relais.
 
+## Obligations de l'immeuble
+
+La rubrique « Obligations » liste ce que la loi impose à la copropriété, déduit de la fiche : registre des copropriétés, fiche synthétique, notification du procès-verbal, assurance, fonds de travaux, plan pluriannuel de travaux, DPE collectif, amiante, ascenseur (contrat et contrôle tous les 5 ans), chauffage collectif (chaudière, individualisation des frais), carnet d'entretien.
+
+- Chaque obligation dit si l'immeuble est concerné, pourquoi, son rythme et sa source. Quand la fiche ne permet pas de trancher (période de construction à cheval sur une date clé), c'est « à vérifier », jamais « non conforme ». Le champ facultatif `annee_permis_construire` de la fiche lève l'ambiguïté.
+- Le syndic déclare « fait le… » ou « non concerné, parce que… ». Chaque déclaration est datée et conservée dans `data/<copro>/obligations.json` (journal jamais réécrit).
+- Les retards et les échéances proches remontent dans l'échéancier et le tableau de bord (type `obligation`), sans doubler les alertes des diagnostics déjà présents dans la fiche.
+
 ## Plan de relève
 
 Le lien « Plan de relève », en bas du menu, prépare la suite si le syndic devait s'arrêter du jour au lendemain. Il n'y a qu'un syndic, seul responsable ; la loi prévoit qui prend le relais (loi du 10 juillet 1965, à vérifier sur Légifrance) : en syndicat coopératif, un vice-président élu par le conseil syndical (art. 17-1) ; sinon, le président du conseil syndical, qui peut convoquer l'AG pour désigner un nouveau syndic (art. 18) ; sans conseil syndical, le tribunal.

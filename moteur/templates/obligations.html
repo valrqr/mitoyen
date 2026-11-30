@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block contenu %}
+<h1>Obligations de l'immeuble</h1>
+<p class="chapeau">Ce que la loi impose à la copropriété, déduit de la fiche : âge de l'immeuble, chauffage, ascenseur. Indiquez une fois quand cela a été fait, ou pourquoi l'immeuble n'est pas concerné : Mitoyen vous prévient avant la prochaine échéance et garde chaque déclaration, datée.</p>
+{% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
+
+<div class="chiffres rangee">
+  <div class="chiffre neutre"><span>À jour</span><b>{{ resume.a_jour }} sur {{ resume.total }}</b><small>obligations qui concernent l'immeuble</small></div>
+  {% if resume.en_retard %}<div class="chiffre"><span>En retard</span><b>{{ resume.en_retard }}</b><small>à régulariser</small></div>{% endif %}
+  {% if resume.a_faire + resume.a_verifier %}<div class="chiffre neutre"><span>À faire ou à vérifier</span><b>{{ resume.a_faire + resume.a_verifier }}</b><small>une date ou une raison suffit</small></div>{% endif %}
+</div>
+
+<ul class="liste-obligations">
+  {% for o in liste %}
+  <li id="{{ o.id }}" class="statut-{{ o.statut }}">
+    <div class="obligation-tete">
+      <span class="statut">{{ o.statut_libelle }}</span>
+      <strong>{{ o.titre }}</strong>
+    </div>
+    <p>{{ o.detail }}</p>
+    <p class="discret">{{ o.rythme }} · {{ o.source }}{% if o.concerne != "non" %} · {{ o.pourquoi }}{% endif %}{% if o.declaration %} · déclaré le {{ o.declaration.declare_le[:10]|date_fr }}{% if o.declaration.note %} : « {{ o.declaration.note }} »{% endif %}{% endif %}</p>
+    {% if o.statut != "non_concerne" or o.declaration %}
+    <details>
+      <summary>{{ "Mettre à jour" if o.statut == "a_jour" else "Déclarer" }}</summary>
+      <form method="post" action="/app/{{ copro }}/obligations/{{ o.id }}" class="declaration">
+        <label>Fait le <input type="date" name="fait_le" max="{{ jour.isoformat() }}"></label>
+        <label>Note (facultatif) <input type="text" name="note" maxlength="300" placeholder="Par exemple : rapport du contrôleur rangé dans les archives"></label>
+        <button type="submit" name="action" value="fait">Enregistrer la date</button>
+        {% if o.pourquoi != "Toutes les copropriétés" %}
+        <label>Ou non concerné, parce que <input type="text" name="motif" maxlength="300" placeholder="La raison est conservée"></label>
+        <button type="submit" name="action" value="non_concerne" class="secondaire">Déclarer non concerné</button>
+        {% endif %}
+      </form>
+    </details>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+
+{% if journal %}
+<h2>Dernières déclarations</h2>
+<ul class="discret" style="padding-left:1.1rem">
+  {% for j in journal %}<li>{{ j.declare_le[:10]|date_fr }} : {{ titres[j.id] }}, {{ ("fait le " ~ (j.fait_le|date_fr)) if j.type == "fait" else ("non concerné : " ~ j.motif) }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+<p class="discret">Règles vérifiées le 30/11/2026 auprès de sources officielles ; les textes restent à relire sur Légifrance. Pas un conseil juridique : en cas de doute, l'ADIL de votre département vous renseigne gratuitement.</p>
+{% endblock %}

@@ -21,7 +21,8 @@
                           ("ag", "/ag", "Assemblées générales"),
                           ("travaux", "/travaux", "Travaux"), ("plan", "/plan", "Plan de travaux"),
                           ("signalements", "/signalements", "Signalements"),
-                          ("coproprietaires", "/coproprietaires", "Copropriétaires"), ("documents", "/documents", "Documents")] %}
+                          ("coproprietaires", "/coproprietaires", "Copropriétaires"), ("obligations", "/obligations", "Obligations"),
+                          ("documents", "/documents", "Documents")] %}
       {% set rubriques = rubriques[:8] + rubriques_extensions + rubriques[8:] %}
       {% if petite_copro %}{% set rubriques = rubriques[:5] + [("consultations", "/consultations", "Consultations")] + rubriques[5:] %}{% endif %}
       {% for cle, chemin, libelle in rubriques %}

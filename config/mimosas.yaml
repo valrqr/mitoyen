@@ -24,6 +24,7 @@ copropriete:
   batiments: [A]
   # Pour la fiche synthétique (décret n° 2016-1822) :
   periode_construction: "1975 à 1993"   # avant 1949 | 1949 à 1960 | 1961 à 1974 | 1975 à 1993 | 1994 à 2000 | 2001 à 2010 | à partir de 2011
+  # annee_permis_construire: 1986      # facultatif, plus précis que la période (obligations de l'immeuble)
   chauffage: individuel                 # individuel | collectif | mixte | aucun
   energie_chauffage_collectif: null     # si chauffage collectif non urbain : gaz, fioul, électricité, bois…
   personnel_employe: false              # gardien, employé d'immeuble…

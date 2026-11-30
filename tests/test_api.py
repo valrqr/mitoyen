@@ -56,8 +56,9 @@ def test_garde_fous():
 def test_echeancier_copro():
     r = c.get("/copros/mimosas/echeancier", params={"au": "2027-02-15"}, headers=H).json()
     assert r["syndic"]["email"] == "camille.durand@exemple.fr"
-    assert r["nb_alertes"] == 6
     types = [a["type"] for a in r["alertes"]]
+    assert r["nb_alertes"] == 6 + types.count("obligation")
+    assert types.count("obligation") == 4          # registre, fiche synthétique, PV en retard + rappel « à vérifier »
     assert types.count("contrat") == 2 and types.count("diagnostic") == 2 and types.count("plan") == 2
     jardin = next(a for a in r["alertes"] if a["titre"] == "Entretien du jardin")
     assert "sans reconduction" in jardin["message"] and jardin["date"] == "2027-03-31"
@@ -1920,3 +1921,29 @@ def test_plan_de_releve():
             f.unlink()
         shutil.rmtree(DOSSIER_SORTIE / "mimosas" / "transmission" / "releve", ignore_errors=True)
         shutil.rmtree(DOSSIER_SORTIE / "mimosas" / "releve", ignore_errors=True)
+
+
+def test_obligations_de_l_immeuble():
+    """Liste des obligations, déclaration datée, alertes dans l'échéancier."""
+    from moteur.api import DOSSIER_DATA
+    n = _navigateur()
+    n.post("/app/connexion", data={"mot_de_passe": os.environ["MOTEUR_TOKEN"]})
+    f = DOSSIER_DATA / "mimosas" / "obligations.json"
+    try:
+        page = n.get("/app/mimosas/obligations").text
+        assert "Obligations de l&#39;immeuble" in page or "Obligations de l'immeuble" in page
+        assert "Contrôle technique de l" in page and "R. 134-11" in page
+        ech = c.get("/copros/mimosas/echeancier", headers=H, params={"au": "2026-11-30"}).json()
+        assert any(a["type"] == "obligation" and "registre" in a["titre"] for a in ech["alertes"])
+        r = n.post("/app/mimosas/obligations/registre", data={"action": "fait", "fait_le": "2030-01-01"})
+        assert "futur" in r.text
+        r = n.post("/app/mimosas/obligations/registre", data={"action": "fait", "fait_le": "2026-06-10",
+                                                               "note": "Attestation enregistrée"})
+        assert "Déclaration enregistrée" in r.text and "Attestation enregistrée" in r.text
+        ech = c.get("/copros/mimosas/echeancier", headers=H, params={"au": "2026-11-30"}).json()
+        assert not any(a["type"] == "obligation" and "registre" in a["titre"] for a in ech["alertes"])
+        r = n.post("/app/mimosas/obligations/dpe_collectif", data={"action": "non_concerne", "motif": "ok"})
+        assert "pourquoi" in r.text
+    finally:
+        if f.is_file():
+            f.unlink()

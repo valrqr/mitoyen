@@ -239,7 +239,8 @@ def tableau_de_bord(request: Request, copro: str):
             continue
         if al["niveau"] in ("urgent", "important") or len(a_faire) < 6:
             a_faire.append({"texte": al["titre"], "detail": al["message"],
-                            "date": al.get("date"), "lien": None, "niveau": al["niveau"]})
+                            "date": al.get("date"), "niveau": al["niveau"],
+                            "lien": f"/app/{copro}/obligations" if al["type"] == "obligation" else None})
     a_faire.extend(A.signalements.taches(A.DOSSIER_DATA, copro, fiche, jour))
     absent = A.absence.charger(A.DOSSIER_DATA, copro)
     if A.absence.prevue(absent, jour) and (date.fromisoformat(absent["du"]) - jour).days <= 14:
@@ -903,6 +904,34 @@ def documents_vente(request: Request, copro: str, lots: list[int] = Form(...)):
     a_completer = len(r["a_completer"])
     return retour(f"/app/{copro}/documents#vente", "Dossier de vente prêt"
                   + (f", {a_completer} rubrique(s) à compléter d'après vos comptes." if a_completer else "."), request)
+
+
+# --------------------------------------------------------------------------- #
+# Obligations de l'immeuble
+# --------------------------------------------------------------------------- #
+@routeur.get("/{copro}/obligations", response_class=HTMLResponse)
+def obligations_page(request: Request, copro: str, erreur: str | None = None):
+    exiger(request, copro)
+    jour = aujourdhui(request)
+    fiche = A.fiche_de(copro)
+    liste = A.obligations_de(copro, fiche, jour)
+    return page(request, "obligations.html", copro, onglet="obligations", liste=liste,
+                resume=A.obligations.resume(liste), jour=jour, erreur=erreur,
+                journal=list(reversed(A.obligations.journal(A.DOSSIER_DATA, copro)))[:10],
+                titres={o["id"]: o["titre"] for o in A.obligations.CATALOGUE})
+
+
+@routeur.post("/{copro}/obligations/{oid}")
+def obligations_declarer(request: Request, copro: str, oid: str, action: str = Form(...), fait_le: str = Form(""),
+                         motif: str = Form(""), note: str = Form("")):
+    exiger(request, copro)
+    try:
+        A.obligations.declarer(A.DOSSIER_DATA, copro, oid, aujourdhui(request),
+                               fait_le=fait_le if action == "fait" else None,
+                               non_concerne=motif if action == "non_concerne" else None, note=note)
+    except A.obligations.DeclarationInvalide as e:
+        return obligations_page(request, copro, erreur=str(e))
+    return retour(f"/app/{copro}/obligations#{oid}", "Déclaration enregistrée, avec sa date.", request)
 
 
 # --------------------------------------------------------------------------- #
