@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block contenu %}
+<h1>Aide</h1>
+<p class="chapeau">Le support répond aux questions sur l'outil : comment faire telle chose dans Mitoyen, un document qui ne se génère pas, un accès perdu. Il ne répond pas aux questions de gestion de la copropriété.</p>
+
+<table class="aide-frontiere">
+  <thead><tr><th scope="col">Le support répond</th><th scope="col">Le support ne répond pas</th></tr></thead>
+  <tbody>
+    <tr><td>Comment envoyer une relance pour un impayé dans Mitoyen ?</td><td>Un copropriétaire ne paie plus : que faire ?</td></tr>
+    <tr><td>Le PDF de la convocation ne se génère pas.</td><td>Ma convocation est-elle valable ?</td></tr>
+    <tr><td>Je n'arrive plus à me connecter.</td><td>Quelle majorité pour ces travaux ?</td></tr>
+    <tr><td>Comment déclarer une obligation comme faite ?</td><td>Sommes-nous obligés de faire un DPE collectif ?</td></tr>
+  </tbody>
+</table>
+
+<h2>Une question sur l'outil</h2>
+{% if support %}
+<p>Écrivez à <a href="mailto:{{ support }}?subject=Mitoyen%20%E2%80%94%20{{ copro|urlencode }}">{{ support }}</a>, en précisant la page concernée et ce que vous avez essayé. Réponse par écrit sous 48 heures ouvrées.</p>
+{% else %}
+<p>Cette installation est autonome : il n'y a pas de support par e-mail. Les anomalies se signalent sur le <a href="https://github.com/valrqr/mitoyen/issues">dépôt du projet</a>, sans y mettre de données de la copropriété.</p>
+{% endif %}
+
+<h2>Une question sur la gestion de la copropriété</h2>
+<p>Mitoyen n'est ni syndic ni conseil juridique : il prépare les documents et rappelle les règles usuelles, mais ne peut pas vous conseiller sur une situation précise. L'<a href="https://www.anil.org/lanil-et-les-adil/votre-adil/">ADIL de votre département</a> répond gratuitement aux questions de copropriété. Pour un litige, un avocat ou un professionnel de l'immobilier.</p>
+{% endblock %}

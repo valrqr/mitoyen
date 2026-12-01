@@ -68,6 +68,10 @@ La rubrique « Obligations » liste ce que la loi impose à la copropriété, d�
 - Quand une obligation demande un vote (DPE collectif, projet de plan pluriannuel de travaux, individualisation des frais de chauffage), la page montre le projet de résolution et sa majorité ; il est ajouté à l'ordre du jour type proposé à la création d'une AG, avec le prestataire et le montant à compléter d'après les devis.
 - Le bulletin de santé compte les obligations à jour (« 6 sur 11 à jour ») et détaille celles en retard, à faire ou à vérifier.
 
+## Aide
+
+Le lien « Aide », en bas du menu, dit ce que couvre le support : le fonctionnement de l'outil (accès, documents qui ne se génèrent pas, anomalies), pas la gestion de la copropriété (impayés, litiges, travaux, règles de vote). Pour ces questions, il renvoie vers l'ADIL du département, gratuite, ou un professionnel : Mitoyen n'est ni syndic ni conseil juridique. Des exemples côte à côte montrent la différence entre « comment faire dans l'outil » et « que faire dans ma copro ».
+
 ## Plan de relève
 
 Le lien « Plan de relève », en bas du menu, prépare la suite si le syndic devait s'arrêter du jour au lendemain. Il n'y a qu'un syndic, seul responsable ; la loi prévoit qui prend le relais (loi du 10 juillet 1965, à vérifier sur Légifrance) : en syndicat coopératif, un vice-président élu par le conseil syndical (art. 17-1) ; sinon, le président du conseil syndical, qui peut convoquer l'AG pour désigner un nouveau syndic (art. 18) ; sans conseil syndical, le tribunal.
@@ -94,6 +98,7 @@ Le lien « Plan de relève », en bas du menu, prépare la suite si le syndic de
 |---|---|
 | `INTERFACE_MOT_DE_PASSE` | Le mot de passe du syndic. Vide : `MOTEUR_TOKEN` sert de mot de passe |
 | `INTERFACE_HTTPS` | `1` en production derrière HTTPS : le cookie de session n'est alors envoyé qu'en HTTPS |
+| `INTERFACE_SUPPORT` | Facultatif : l'adresse du support technique affichée dans la page « Aide ». Vide (installation autonome) : l'aide renvoie vers le dépôt du projet |
 | `INTERFACE_SECRET` | Facultatif : la clé qui signe les sessions (sinon dérivée de `MOTEUR_TOKEN`) |
 
 La connexion ouvre une session signée de 8 heures. Elle donne accès aux mêmes routes que la clé d'API, ce qui permet d'ouvrir les PDF depuis l'interface. Le cookie est en `SameSite=Lax` : un formulaire posté depuis un autre site n'emporte pas la session.

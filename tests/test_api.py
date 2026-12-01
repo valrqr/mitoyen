@@ -1953,3 +1953,16 @@ def test_obligations_de_l_immeuble():
     finally:
         if f.is_file():
             f.unlink()
+
+
+def test_aide_frontiere_du_support(monkeypatch):
+    """La page « Aide » sépare l'outil de la gestion de la copropriété."""
+    n = _session_syndic()
+    monkeypatch.delenv("INTERFACE_SUPPORT", raising=False)
+    page = n.get("/app/mimosas/aide").text
+    assert "Le support ne répond pas" in page and "ADIL" in page and "github.com/valrqr/mitoyen/issues" in page
+    monkeypatch.setenv("INTERFACE_SUPPORT", "support@exemple.org")
+    page = n.get("/app/mimosas/aide").text
+    assert "mailto:support@exemple.org" in page and "48 heures" in page
+    assert 'href="/app/mimosas/aide"' in page
+

@@ -276,6 +276,13 @@ def _a_preparer(copro, fiche, absent, jour):
     return taches
 
 
+@routeur.get("/{copro}/aide", response_class=HTMLResponse)
+def aide_page(request: Request, copro: str):
+    """Ce que couvre le support : l'outil, pas la gestion de la copropriété."""
+    exiger(request, copro)
+    return page(request, "aide.html", copro, onglet=None, support=os.getenv("INTERFACE_SUPPORT", "").strip())
+
+
 @routeur.get("/{copro}/absence", response_class=HTMLResponse)
 def absence_page(request: Request, copro: str):
     exiger(request, copro)

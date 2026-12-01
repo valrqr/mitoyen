@@ -363,3 +363,9 @@ form.declaration { display: grid; gap: .6rem; margin-top: .7rem; max-width: 34re
 form.declaration label { display: grid; gap: .25rem; }
 form.declaration button { justify-self: start; }
 .chiffres.rangee { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+
+/* Aide : ce que couvre le support */
+.aide-frontiere { width: 100%; max-width: 52rem; border-collapse: collapse; margin: 1.2rem 0 2rem; }
+.aide-frontiere th, .aide-frontiere td { text-align: left; vertical-align: top; padding: .6rem .8rem; border-bottom: 1px solid var(--filet); width: 50%; }
+.aide-frontiere th { font-weight: 600; border-bottom: 2px solid currentColor; }
+.aide-frontiere td:last-child { color: var(--gris); }
