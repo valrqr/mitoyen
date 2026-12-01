@@ -59,11 +59,14 @@ Au-delà de trois mois, Mitoyen refuse : ce n'est plus une absence, il faut dés
 
 ## Obligations de l'immeuble
 
-La rubrique « Obligations » liste ce que la loi impose à la copropriété, déduit de la fiche : registre des copropriétés, fiche synthétique, notification du procès-verbal, assurance, fonds de travaux, plan pluriannuel de travaux, DPE collectif, amiante, ascenseur (contrat et contrôle tous les 5 ans), chauffage collectif (chaudière, individualisation des frais), carnet d'entretien.
+La rubrique « Obligations » liste ce que la loi impose à la copropriété, déduit de la fiche : registre des copropriétés, fiche synthétique, notification du procès-verbal, assurance, fonds de travaux (5 % du budget, ou 2,5 % du plan de travaux adopté si c'est plus), plan pluriannuel de travaux, DPE collectif, amiante, plomb des parties communes (immeubles d'avant 1949), ascenseur (contrat et contrôle tous les 5 ans), chauffage collectif (chaudière, individualisation des frais), carnet d'entretien.
 
 - Chaque obligation dit si l'immeuble est concerné, pourquoi, son rythme et sa source. Quand la fiche ne permet pas de trancher (période de construction à cheval sur une date clé), c'est « à vérifier », jamais « non conforme ». Le champ facultatif `annee_permis_construire` de la fiche lève l'ambiguïté.
 - Le syndic déclare « fait le… » ou « non concerné, parce que… ». Chaque déclaration est datée et conservée dans `data/<copro>/obligations.json` (journal jamais réécrit).
 - Les retards et les échéances proches remontent dans l'échéancier et le tableau de bord (type `obligation`), sans doubler les alertes des diagnostics déjà présents dans la fiche.
+- La notification du procès-verbal se compte depuis la dernière AG tenue dans Mitoyen, ou à défaut depuis la date de la fiche.
+- Quand une obligation demande un vote (DPE collectif, projet de plan pluriannuel de travaux, individualisation des frais de chauffage), la page montre le projet de résolution et sa majorité ; il est ajouté à l'ordre du jour type proposé à la création d'une AG, avec le prestataire et le montant à compléter d'après les devis.
+- Le bulletin de santé compte les obligations à jour (« 6 sur 11 à jour ») et détaille celles en retard, à faire ou à vérifier.
 
 ## Plan de relève
 

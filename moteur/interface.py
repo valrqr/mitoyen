@@ -916,6 +916,7 @@ def obligations_page(request: Request, copro: str, erreur: str | None = None):
     fiche = A.fiche_de(copro)
     liste = A.obligations_de(copro, fiche, jour)
     return page(request, "obligations.html", copro, onglet="obligations", liste=liste,
+                resolutions={r["obligation"]: r for r in A.obligations.resolutions(liste)},
                 resume=A.obligations.resume(liste), jour=jour, erreur=erreur,
                 journal=list(reversed(A.obligations.journal(A.DOSSIER_DATA, copro)))[:10],
                 titres={o["id"]: o["titre"] for o in A.obligations.CATALOGUE})

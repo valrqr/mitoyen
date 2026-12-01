@@ -58,7 +58,7 @@ def tranche_impayes(impayes: Decimal, budget: Decimal) -> tuple[str, Decimal]:
 # --------------------------------------------------------------------------- #
 def indicateurs(fiche: dict, jour: date, *, E: list | None = None, st: dict | None = None,
                 budgets: dict | None = None, ags: list | None = None, signalements: list | None = None,
-                suivi_plan: dict | None = None) -> list[dict]:
+                suivi_plan: dict | None = None, obligations_immeuble: list | None = None) -> list[dict]:
     """Chaque indicateur : theme, valeur, detail, repere, etat (ok | attention | inconnu)."""
     import annexes
     from compta import balance
@@ -92,12 +92,15 @@ def indicateurs(fiche: dict, jour: date, *, E: list | None = None, st: dict | No
         solde, source = _d(ft["solde"]["montant"]), f"au {_fr(ft['solde']['au'])}"
     cot = _d(ft.get("cotisation_annuelle", 0))
     pct_cot = (cot / budget * 100) if budget else ZERO
+    from obligations import minimum_fonds_travaux
+    mini = minimum_fonds_travaux(fiche)
     res.append({"theme": "Fonds de travaux",
                 "valeur": _eur(solde) if solde is not None else "non renseigné",
                 "detail": (f"{source} ; " if solde is not None else "")
                 + f"cotisation annuelle {_eur(cot)}, soit {pct_cot:.0f} % du budget",
-                "repere": "cotisation d'au moins 5 % du budget prévisionnel (loi du 10 juillet 1965, art. 14-2-1)",
-                "etat": OK if pct_cot >= 5 else ATTENTION})
+                "repere": "cotisation d'au moins 5 % du budget prévisionnel, et 2,5 % du plan de travaux s'il est "
+                          "adopté (loi du 10 juillet 1965, art. 14-2-1)",
+                "etat": OK if cot >= mini else ATTENTION})
 
     # 3. Impayés, en tranches
     if E is not None and ouv and ouv["date"] <= jour.isoformat() and budget:
@@ -155,13 +158,26 @@ def indicateurs(fiche: dict, jour: date, *, E: list | None = None, st: dict | No
     depasses = [a for a in alertes if a.get("niveau") == "depasse"]
     assurances = [c for c in fiche.get("contrats", []) if "assurance" in c.get("objet", "").lower()]
     assure = any(c.get("tacite_reconduction") or c["echeance"] >= jour for c in assurances)
-    res.append({"theme": "Contrats et obligations",
+    res.append({"theme": "Contrats et assurance",
                 "valeur": "à jour" if not depasses and assure else
                 f"{len(depasses)} échéance(s) dépassée(s)" if depasses else "assurance à vérifier",
                 "detail": f"{len(fiche.get('contrats', []))} contrats suivis ; assurance de l'immeuble "
                           + ("en cours" if assure else "non renseignée"),
                 "repere": "assurance responsabilité civile obligatoire (loi du 10 juillet 1965, art. 9-1) ; "
                           "aucune échéance légale dépassée", "etat": OK if not depasses and assure else ATTENTION})
+
+    # 5 bis. Obligations légales de l'immeuble (obligations.py)
+    if obligations_immeuble is not None:
+        from obligations import resume
+        r = resume(obligations_immeuble)
+        retard = r["en_retard"] + r["a_faire"]
+        res.append({"theme": "Obligations légales", "valeur": f"{r['a_jour']} sur {r['total']} à jour",
+                    "detail": "\u202f; ".join(x for x in (
+                        f"{r['en_retard']} en retard" if r["en_retard"] else "",
+                        f"{r['a_faire']} à faire" if r["a_faire"] else "",
+                        f"{r['a_verifier']} à vérifier" if r["a_verifier"] else "") if x) or "tout est à jour",
+                    "repere": "registre, diagnostics, ascenseur, chauffage… déduits de la fiche de l'immeuble",
+                    "etat": ATTENTION if retard else OK if not r["a_verifier"] else INCONNU})
 
     # 6. Plan de travaux
     pt = fiche.get("plan_travaux")
@@ -235,10 +251,13 @@ def depuis_mitoyen(fiche: dict, racine_appels: Path, racine_data: Path, copro: s
     import plan_travaux
     import signalements as SIG
     from etat_date import journal_et_budgets
+    import obligations as OB
     E, st, bud = journal_et_budgets(fiche, racine_appels, racine_data, copro)
-    return bulletin(fiche, jour, E=E, st=st, budgets=bud, ags=AG.lister_ag(racine_data, copro),
+    ags = AG.lister_ag(racine_data, copro)
+    return bulletin(fiche, jour, E=E, st=st, budgets=bud, ags=ags,
                     signalements=SIG.charger(racine_data, copro)["signalements"],
-                    suivi_plan=plan_travaux.charger_suivi(racine_data, copro))
+                    suivi_plan=plan_travaux.charger_suivi(racine_data, copro),
+                    obligations_immeuble=OB.evaluer(fiche, OB.declarations(racine_data, copro), jour, ags))
 
 
 # --------------------------------------------------------------------------- #

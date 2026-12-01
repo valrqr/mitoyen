@@ -7,11 +7,12 @@ Une page de faits sur la gestion de l'immeuble, chacun rapproché de son repère
 | Fait | Repère | D'où vient le chiffre |
 |---|---|---|
 | Comptes approuvés | AG dans les 6 mois suivant la clôture (loi 1965, art. 14-1) | Section `comptes_approuves` de la fiche |
-| Fonds de travaux | Cotisation d'au moins 5 % du budget (art. 14-2-1) | Compte 105 de la comptabilité, sinon la fiche |
+| Fonds de travaux | Cotisation d'au moins 5 % du budget, et 2,5 % du plan de travaux s'il est adopté (art. 14-2-1) | Compte 105 de la comptabilité, sinon la fiche |
 | Charges impayées | Seuil d'alerte légal : 25 % des sommes exigibles (art. 29-1 A) | Comptes des copropriétaires, **en tranches** |
 | Budget tenu | Écart entre le réalisé et le budget voté | Dernier exercice clos tenu dans Mitoyen |
 | Évolution du budget | Au-delà de 5 % de hausse par an en moyenne, regarder les postes qui augmentent le plus | Budgets prévisionnels enregistrés (au moins deux exercices) |
-| Contrats et obligations | Assurance responsabilité civile (art. 9-1), aucune échéance dépassée | Contrats et échéancier légal de la fiche |
+| Contrats et assurance | Assurance responsabilité civile (art. 9-1), aucune échéance dépassée | Contrats et échéancier légal de la fiche |
+| Obligations légales | Nombre d'obligations à jour sur celles qui concernent l'immeuble ; en retard, à faire, à vérifier | Rubrique « Obligations » (déclarations datées du syndic) |
 | Plan pluriannuel de travaux | Obligatoire pour les immeubles de plus de 15 ans (art. 14-2) | Section `plan_travaux` de la fiche |
 | Assemblée générale | Au moins une par an | AG tenues avec Mitoyen, sinon celle qui a approuvé les comptes |
 | Signalements | Délai de prise en charge par le syndic | Signalements des 12 derniers mois |

@@ -54,7 +54,7 @@ L'interface web du syndic est servie sous `/app` (voir [interface.md](interface.
 
 | Méthode | Route | Rôle |
 |---|---|---|
-| GET | `/copros/{copro}/ag/ordre-du-jour-type` | Résolutions habituelles d'une AG annuelle, avec les majorités usuelles |
+| GET | `/copros/{copro}/ag/ordre-du-jour-type` | Résolutions habituelles d'une AG annuelle, avec les majorités usuelles, plus les résolutions qu'imposent les obligations de l'immeuble encore à faire (champ `obligation`) |
 | POST | `/copros/{copro}/ag` | Prépare une AG : date, lieu, ordre du jour (et une résolution par devis d'un dossier) |
 | GET | `/copros/{copro}/ag/{ag}` | AG, calendrier légal et feuille de présence |
 | GET | `/copros/{copro}/ag/{ag}/formulaires/{id}` | Formulaire de vote par correspondance pré-rempli d'un copropriétaire |

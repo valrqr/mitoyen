@@ -44,6 +44,7 @@ from pathlib import Path
 
 import yaml
 
+import quote_part
 import vote
 
 MAJORITES = {"24": "Article 24 (majorité des voix exprimées)",
@@ -171,8 +172,22 @@ def _valider_resolutions(fiche: dict, resolutions: list[dict]) -> list[dict]:
         cle = r.get("cle", "generales")
         if cle not in fiche["cles_repartition"]:
             raise AGInvalide(f"Résolution {i} : clé de répartition inconnue {cle}")
+        chiffrage = {}
+        if maj != "info":
+            try:
+                montant = quote_part.lire_montant(r.get("montant"))
+            except quote_part.MontantInvalide as e:
+                raise AGInvalide(f"Résolution {i} : {e}")
+            if montant is not None:
+                n = int(r.get("echeances") or 1)
+                if not 1 <= n <= quote_part.MAX_ECHEANCES:
+                    raise AGInvalide(f"Résolution {i} : de 1 à {quote_part.MAX_ECHEANCES} échéances")
+                chiffrage = {"montant": str(montant), "echeances": n}
+            elif r.get("cout") in ("budget", "fonds_travaux"):
+                chiffrage = {"cout": r["cout"]}
         res.append({"num": i, "titre": titre[:200], "texte": (r.get("texte") or "").strip()[:4000],
-                    "majorite": maj, "cle": cle, **({"dossier": r["dossier"]} if r.get("dossier") else {})})
+                    "majorite": maj, "cle": cle, **({"dossier": r["dossier"]} if r.get("dossier") else {}),
+                    **({"devis": r["devis"]} if r.get("devis") else {}), **chiffrage})
     return res
 
 
@@ -194,15 +209,17 @@ def creer_ag(racine: Path, copro: str, fiche: dict, date_ag: date, heure: str, l
     return ag
 
 
-def ordre_du_jour_type(fiche: dict, plan_adopte: bool = False) -> list[dict]:
-    """Résolutions habituelles d'une AG annuelle, avec les majorités usuelles.
+def ordre_du_jour_type(fiche: dict, plan_adopte: bool = False, obligations: list | None = None) -> list[dict]:
+    """Résolutions habituelles d'une AG annuelle, avec les majorités usuelles, et celles qu'imposent les
+    obligations de l'immeuble encore à faire (obligations.resolutions).
     À adapter : le règlement de copropriété et la situation de la copro priment."""
     exercice = fiche["budget_previsionnel"]["exercice"]
     ft = fiche["fonds_travaux"]["cotisation_annuelle"]
     odj = [
         {"titre": f"Approbation des comptes de l'exercice {exercice - 1}", "majorite": "24"},
-        {"titre": f"Approbation du budget prévisionnel de l'exercice {exercice + 1}", "majorite": "24"},
-        {"titre": f"Montant de la cotisation annuelle au fonds de travaux ({ft} €)", "majorite": "25"},
+        {"titre": f"Approbation du budget prévisionnel de l'exercice {exercice + 1}", "majorite": "24", "cout": "budget"},
+        {"titre": f"Montant de la cotisation annuelle au fonds de travaux ({ft} €)", "majorite": "25",
+         "cout": "fonds_travaux"},
         {"titre": "Désignation du syndic et approbation de son contrat", "majorite": "25"},
         {"titre": "Désignation des membres du conseil syndical", "majorite": "25"},
     ]
@@ -210,6 +227,8 @@ def ordre_du_jour_type(fiche: dict, plan_adopte: bool = False) -> list[dict]:
         odj.append({"titre": "Présentation du projet de plan pluriannuel de travaux",
                     "texte": "Le projet est présenté avant son éventuelle adoption.",
                     "majorite": "info"})
+    for r in obligations or []:
+        odj.append({"titre": r["titre"], "texte": r["texte"], "majorite": r["majorite"], "obligation": r["obligation"]})
     return odj
 
 
@@ -218,7 +237,8 @@ def resolutions_depuis_dossier(dossier: dict, majorite: str = "24") -> list[dict
     première adoptée l'emporte)."""
     import travaux
     return [{"titre": f"{dossier['titre']} : devis {d['id']} de {d['entreprise']} ({travaux.montant_ttc(d)} € TTC)",
-             "majorite": majorite, "cle": dossier["cle"], "dossier": dossier["id"]}
+             "majorite": majorite, "cle": dossier["cle"], "dossier": dossier["id"], "devis": d["id"],
+             "montant": str(travaux.montant_ttc(d)), "echeances": 1}
             for d in sorted(dossier["devis"], key=lambda d: travaux.montant_ttc(d))]
 
 
@@ -476,7 +496,7 @@ def generer_formulaire(fiche: dict, ag: dict, cid: str, chemin: Path) -> Path:
 
     ACCENT, FOND, GRIS, S, tableau, tampon = _styles()
     import papier
-    from avis_appel import polices, styles
+    from avis_appel import ORANGE_HTML, euros, polices, styles
     c = _coproprietaire(fiche, cid)
     au_courrier = papier.canal(fiche, cid)["canal"] == "courrier"     # Atkinson pour le papier
     S = styles(False, au_courrier)
@@ -525,8 +545,15 @@ def generer_formulaire(fiche: dict, ag: dict, cid: str, chemin: Path) -> Path:
             lignes.append([f"Point n° {r['num']}", Paragraph(f"{_e(r['titre'])}<br/><font size='8' color='#5C5C5C'>"
                                                               f"{MAJORITES['info']}</font>", S["txt"]), "", "—", ""])
             continue
+        qp = quote_part.resolution(fiche, ag, r, cid)
+        part = ""
+        if qp is not None:
+            chiffre, suite = quote_part.resume(qp, euros)
+            part = (f"<br/><font size='8'>Votre part : "
+                    + (f"<font color='{ORANGE_HTML}'><b>{_e(chiffre)}</b></font> " if chiffre else "")
+                    + f"{_e(suite)}</font>")
         lignes.append([f"Résolution n° {r['num']}",
-                       Paragraph(f"{_e(r['titre'])}<br/><font size='8' color='#5C5C5C'>{MAJORITES[r['majorite']]}</font>{cle}",
+                       Paragraph(f"{_e(r['titre'])}<br/><font size='8' color='#5C5C5C'>{MAJORITES[r['majorite']]}</font>{cle}{part}",
                                  S["txt"]), _case(), _case(), _case()])
     tv = tableau(lignes, [29 * mm, 97 * mm, 16 * mm, 16 * mm, 16 * mm], aligner_droite_depuis=5, lignes_total=0,
                  papier=au_courrier)

@@ -88,3 +88,30 @@ def test_alertes_sans_doublon(fiche):
     assert "Mise à jour annuelle du registre des copropriétés" in titres and "DPE collectif" not in titres
     assert any(x["niveau"] == "info" and "à vérifier" in x["titre"] for x in a)
     assert all(x["type"] == "obligation" for x in a)
+
+
+def test_plomb_selon_annee(fiche):
+    assert _par_id(O.evaluer(fiche, {}, JOUR))["plomb"]["statut"] == "non_concerne"
+    fiche["copropriete"]["annee_permis_construire"] = 1930
+    p = _par_id(O.evaluer(fiche, {}, JOUR))["plomb"]
+    assert p["concerne"] == "oui" and p["statut"] in ("a_faire", "en_retard")
+    fiche["diagnostics"] = fiche.get("diagnostics", []) + [{"id": "crep", "realise_le": "2008-05-02"}]
+    assert _par_id(O.evaluer(fiche, {}, JOUR))["plomb"]["statut"] == "a_jour"
+
+
+def test_pv_date_du_module_ag(fiche):
+    sans = _par_id(O.evaluer(fiche, {}, JOUR))["pv_notifie"]
+    ags = [{"date": "2026-11-20", "titre": "AG", "nb_resolutions": 3, "depouillee": True},
+           {"date": "2027-04-17", "titre": "AG future", "nb_resolutions": 3, "depouillee": False}]
+    avec = _par_id(O.evaluer(fiche, {}, JOUR, ags))["pv_notifie"]
+    assert avec["echeance"] != sans["echeance"] and avec["echeance"] == "2026-12-20"
+
+
+def test_minimum_fonds_travaux_et_resolutions(fiche):
+    cinq = O.minimum_fonds_travaux(fiche)
+    fiche["plan_travaux"] = {"statut": "adopte", "lignes": [{"montant": 10_000_000}]}
+    assert O.minimum_fonds_travaux(fiche) == 250_000 > cinq
+    res = O.resolutions(O.evaluer(fiche, {}, JOUR))
+    dpe = next(r for r in res if r["obligation"] == "dpe_collectif")
+    assert dpe["majorite"] == "24" and "[prestataire]" in dpe["texte"]
+    assert all(r["obligation"] in O.RESOLUTIONS for r in res)

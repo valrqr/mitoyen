@@ -595,8 +595,12 @@ def test_ag_jours_francs():
 
 
 def test_ag_de_bout_en_bout():
-    odj = c.get(f"{AG}/ordre-du-jour-type", headers=H).json()["resolutions"]
-    assert [r["majorite"] for r in odj[:5]] == ["24", "24", "25", "25", "25"]
+    complet = c.get(f"{AG}/ordre-du-jour-type", headers=H).json()["resolutions"]
+    assert [r["majorite"] for r in complet[:5]] == ["24", "24", "25", "25", "25"]
+    # Les obligations encore à faire ajoutent leur projet de résolution, avec un texte à compléter
+    ajoutees = [r for r in complet if "obligation" in r]
+    assert ajoutees and all("[prestataire]" in r["texte"] for r in ajoutees)
+    odj = [r for r in complet if "obligation" not in r]
     corps = {"date": "2027-04-17", "heure": "18h30", "lieu": "Salle commune",
              "resolutions": odj + [{"titre": "Mise aux normes de l'ascenseur", "majorite": "24", "cle": "ascenseur"}]}
     r = c.post(AG, json=corps, headers=H)
@@ -1933,6 +1937,8 @@ def test_obligations_de_l_immeuble():
         page = n.get("/app/mimosas/obligations").text
         assert "Obligations de l&#39;immeuble" in page or "Obligations de l'immeuble" in page
         assert "Contrôle technique de l" in page and "R. 134-11" in page
+        assert "Projet de résolution pour l" in page and "diagnostic de performance énergétique collectif" in page
+        assert "Obligations légales" in n.get("/app/mimosas/bulletin").text
         ech = c.get("/copros/mimosas/echeancier", headers=H, params={"au": "2026-11-30"}).json()
         assert any(a["type"] == "obligation" and "registre" in a["titre"] for a in ech["alertes"])
         r = n.post("/app/mimosas/obligations/registre", data={"action": "fait", "fait_le": "2030-01-01"})

@@ -246,7 +246,8 @@ def rapport_echeancier(copro: str, fiche: dict, au: date, horizon: int) -> dict:
 
 
 def obligations_de(copro: str, fiche: dict, au: date) -> list[dict]:
-    return obligations.evaluer(fiche, obligations.declarations(DOSSIER_DATA, copro), au)
+    return obligations.evaluer(fiche, obligations.declarations(DOSSIER_DATA, copro), au,
+                               assemblee.lister_ag(DOSSIER_DATA, copro))
 
 
 def alertes_impayes(copro: str, fiche: dict, au: date) -> list[dict]:
@@ -609,7 +610,8 @@ def lister_ag(copro: str = Copro) -> list[dict]:
 def odj_type(copro: str = Copro) -> dict:
     fiche = fiche_de(copro)
     adopte = (plan_travaux.plan_de(fiche) or {}).get("statut") == "adopte"
-    return {"resolutions": assemblee.ordre_du_jour_type(fiche, adopte),
+    return {"resolutions": assemblee.ordre_du_jour_type(
+                fiche, adopte, obligations.resolutions(obligations_de(copro, fiche, date.today()))),
             "avertissement": "Majorités usuelles, à vérifier selon le règlement de copropriété et auprès de l'ADIL."}
 
 

@@ -19,6 +19,14 @@
     </div>
     <p>{{ o.detail }}</p>
     <p class="discret">{{ o.rythme }} · {{ o.source }}{% if o.concerne != "non" %} · {{ o.pourquoi }}{% endif %}{% if o.declaration %} · déclaré le {{ o.declaration.declare_le[:10]|date_fr }}{% if o.declaration.note %} : « {{ o.declaration.note }} »{% endif %}{% endif %}</p>
+    {% if resolutions[o.id] %}
+    <details class="resolution-obligation">
+      <summary>Projet de résolution pour l'AG (majorité de l'article {{ resolutions[o.id].majorite }})</summary>
+      <p><strong>{{ resolutions[o.id].titre }}</strong></p>
+      <p>{{ resolutions[o.id].texte }}</p>
+      <p class="discret">{{ resolutions[o.id].source }}. Il figure déjà dans l'ordre du jour type proposé à la création d'une AG : complétez le prestataire et le montant d'après les devis.</p>
+    </details>
+    {% endif %}
     {% if o.statut != "non_concerne" or o.declaration %}
     <details>
       <summary>{{ "Mettre à jour" if o.statut == "a_jour" else "Déclarer" }}</summary>
