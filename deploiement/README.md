@@ -18,7 +18,7 @@ Internet ──HTTPS──▶ Caddy (ports 80 et 443, certificat automatique)
 | `/var/lib/mitoyen/data` et `out` | Les données des copros et les documents générés | le service |
 | `/etc/caddy/Caddyfile` | L'accueil HTTPS | root |
 
-Chaque bloc de commandes se tape sur le serveur (`ssh mitoyen`), dans l'ordre. Rien ne doit être recopié dans une conversation, un ticket ou une capture : surtout pas le contenu de `/etc/mitoyen/mitoyen.env`.
+Chaque bloc de commandes se tape sur le serveur (`ssh mitoyen`), dans l'ordre, **une ligne à la fois** : `sudo` avale les lignes collées pendant qu'il demande le mot de passe (`sudo -v` d'abord pour le lui donner à l'avance). Rien ne doit être recopié dans une conversation, un ticket ou une capture : surtout pas le contenu de `/etc/mitoyen/mitoyen.env`.
 
 ## 1. Les paquets
 
@@ -130,6 +130,7 @@ Le script récupère le code, met à jour les bibliothèques, redémarre le serv
 
 | Symptôme | Commande |
 |---|---|
+| `ensurepip is not available` en créant l'environnement Python | `sudo apt install -y python3.14-venv` (le numéro suit la version de Python du serveur, `python3 --version`), puis `sudo rm -rf /opt/mitoyen/.venv` et recommencer l'étape 3 |
 | L'interface ne répond pas | `sudo journalctl -u mitoyen -n 50 --no-pager` |
 | Pas de HTTPS, erreur de certificat | `sudo journalctl -u caddy -n 50 --no-pager` (le DNS pointe-t-il bien vers le serveur ? `dig app.mitoyen.app +short`) |
 | État des deux services | `systemctl status mitoyen caddy --no-pager` |
