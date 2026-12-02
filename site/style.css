@@ -282,5 +282,7 @@ footer p + p { margin-top: 8px; }
 }
 
 /* Accroche : annonce datée de la démo */
-.accroche p.annonce { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 28px; padding: 14px 18px; max-width: 560px; border-left: 3px solid var(--encre); background: var(--pierre); }
+.accroche p.annonce { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 14px; margin-top: 28px; padding: 14px 18px; max-width: 560px; border-left: 3px solid var(--orange); background: var(--pierre); }
+.annonce svg { grid-row: span 2; width: 36px; height: 36px; fill: var(--orange); }
+.annonce .date { color: var(--orange); }
 .annonce strong { color: var(--encre); }
