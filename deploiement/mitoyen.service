@@ -1,0 +1,42 @@
+# /etc/systemd/system/mitoyen.service — le moteur et l'interface de Mitoyen.
+# Il tourne sous l'utilisateur « mitoyen », sans droits d'administration, et n'écrit que dans /var/lib/mitoyen.
+
+[Unit]
+Description=Mitoyen (moteur et interface)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mitoyen
+Group=mitoyen
+WorkingDirectory=/opt/mitoyen
+EnvironmentFile=/etc/mitoyen/mitoyen.env
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 TZ=Europe/Paris
+ExecStart=/opt/mitoyen/.venv/bin/uvicorn moteur.api:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header
+Restart=on-failure
+RestartSec=5
+UMask=0027
+
+# Cloisonnement : le service ne voit le système qu'en lecture et n'écrit que dans ses données
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/mitoyen
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

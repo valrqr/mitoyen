@@ -35,6 +35,10 @@ En mode test, **tous les mails arrivent chez le syndic**, préfixés `[TEST]`. A
 
 <p align="center"><img src="apercu_echeancier.png" alt="Aperçu du mail d'échéancier" width="560"></p>
 
+## Sur un serveur (VPS)
+
+Installation sans Docker derrière Caddy, qui gère le HTTPS : voir [deploiement/README.md](../deploiement/README.md). Le service tourne sous un utilisateur sans droits et n'écrit que dans ses données.
+
 ## Sans Docker (développement)
 
 ```bash

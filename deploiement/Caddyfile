@@ -1,0 +1,37 @@
+# /etc/caddy/Caddyfile — Mitoyen derrière Caddy, qui obtient et renouvelle seul le certificat HTTPS.
+# Vérifier avant de recharger :  sudo caddy validate --config /etc/caddy/Caddyfile
+
+app.mitoyen.app {
+	encode zstd gzip
+
+	# Pièces jointes (devis, photos des signalements) : 30 Mo au plus
+	request_body {
+		max_size 30MB
+	}
+
+	# La documentation technique de l'API n'a pas à être publique
+	@doc path /docs /docs/* /redoc /openapi.json
+	respond @doc 404
+
+	# L'adresse nue mène à l'interface
+	redir / /app
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:8000
+
+	# Journal d'accès : 5 fichiers de 10 Mo au plus, puis les plus anciens sont effacés
+	log {
+		output file /var/log/caddy/mitoyen.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}
