@@ -280,3 +280,7 @@ footer p + p { margin-top: 8px; }
   .soldes { grid-template-columns: 1fr; }
   .soldes p + p { border-left: 0; border-top: 1px solid var(--filet); }
 }
+
+/* Accroche : annonce datée de la démo */
+.accroche p.annonce { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 28px; padding: 14px 18px; max-width: 560px; border-left: 3px solid var(--encre); background: var(--pierre); }
+.annonce strong { color: var(--encre); }
