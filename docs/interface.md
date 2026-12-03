@@ -68,6 +68,17 @@ La rubrique « Obligations » liste ce que la loi impose à la copropriété, d�
 - Quand une obligation demande un vote (DPE collectif, projet de plan pluriannuel de travaux, individualisation des frais de chauffage), la page montre le projet de résolution et sa majorité ; il est ajouté à l'ordre du jour type proposé à la création d'une AG, avec le prestataire et le montant à compléter d'après les devis.
 - Le bulletin de santé compte les obligations à jour (« 6 sur 11 à jour ») et détaille celles en retard, à faire ou à vérifier.
 
+## Mode démonstration
+
+Pour une instance publique de démonstration (demo.mitoyen.app), avec la copropriété fictive des Mimosas recréée chaque nuit par `scripts/demo_interface.py`. Réglages : `MITOYEN_DEMO=1` l'active ; `MITOYEN_DEMO_OUVERTE=1` remplace le mot de passe par un bouton « Entrer dans la démo » (à `0`, le mot de passe de l'interface sert aux essais privés) ; `MITOYEN_DEMO_AU` fixe la date du jour (20 mai 2027 par défaut).
+
+- Un bandeau rappelle sur chaque page qu'il s'agit d'une démonstration.
+- Le dépôt de fichiers et la création de liens publics sont refusés, avec une page qui explique à quoi sert la fonction dans une vraie copropriété.
+- Chaque adresse IP est limitée à 60 formulaires par tranche de 10 minutes.
+- Sans `MITOYEN_DEMO`, rien ne change.
+
+Installation sur le serveur : [deploiement/README.md](../deploiement/README.md), section « La démonstration ».
+
 ## Aide
 
 Le lien « Aide », en bas du menu, dit ce que couvre le support : le fonctionnement de l'outil (accès, documents qui ne se génèrent pas, anomalies), pas la gestion de la copropriété (impayés, litiges, travaux, règles de vote). Pour ces questions, il renvoie vers l'ADIL du département, gratuite, ou un professionnel : Mitoyen n'est ni syndic ni conseil juridique. Des exemples côte à côte montrent la différence entre « comment faire dans l'outil » et « que faire dans ma copro ».

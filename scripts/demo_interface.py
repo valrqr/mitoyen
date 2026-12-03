@@ -10,11 +10,17 @@ Le paramètre « au » fixe la date du jour de la démonstration : le 20 mai 202
 paiements attendent confirmation et des relances sont à préparer.
 
 Tout est écrit dans demo/, ignoré par git. Relancer le script repart de zéro.
+
+Sur le serveur de démonstration, la remise à zéro nocturne écrit ailleurs :
+
+    python scripts/demo_interface.py /chemin/vers/un/dossier
+
+Par sécurité, le script n'efface un dossier existant que s'il l'a créé lui-même (fichier témoin).
 """
 
 import shutil
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -24,17 +30,31 @@ import ag as assemblee  # noqa: E402
 import avis_appel  # noqa: E402
 import banque  # noqa: E402
 import meubles_tourisme  # noqa: E402
+import obligations  # noqa: E402
 import reglement  # noqa: E402
 import plan_travaux  # noqa: E402
 import travaux  # noqa: E402
 from fiche_copro import charger_fiche  # noqa: E402
 
 DEMO = RACINE / "demo"
+TEMOIN = ".demo-mitoyen"
+
+
+def preparer(dossier: Path) -> None:
+    """Vide le dossier de démonstration, à condition qu'il soit vide ou créé par ce script."""
+    if dossier.exists() and any(dossier.iterdir()):
+        if dossier != RACINE / "demo" and not (dossier / TEMOIN).exists():
+            sys.exit(f"Refus : {dossier} n'est pas vide et n'a pas été créé par ce script.")
+        shutil.rmtree(dossier)
+    dossier.mkdir(parents=True, exist_ok=True)
+    (dossier / TEMOIN).write_text("Dossier de démonstration Mitoyen, recréé à chaque lancement.\n")
 
 
 def main() -> None:
-    if DEMO.exists():
-        shutil.rmtree(DEMO)
+    global DEMO
+    if len(sys.argv) > 1:
+        DEMO = Path(sys.argv[1]).resolve()
+    preparer(DEMO)
     data, out = DEMO / "data", DEMO / "out"
     fiche = charger_fiche(RACINE / "config" / "mimosas.yaml")
     for t in (1, 2):
@@ -87,7 +107,13 @@ def main() -> None:
     assert not ecartees, ecartees
     r.update({"themes": themes, "redaction": "ia"})
     reglement.valider(data, "mimosas", r, date(2027, 4, 5))
-    print(f"Données de démonstration prêtes dans {DEMO.relative_to(RACINE)}/")
+    # Les obligations qui suivent l'AG de 2026 ont été faites à temps : la démo montre le journal
+    for oid, le, note in (("pv_notifie", date(2026, 6, 2), "Envoyé par e-mail et en recommandé aux absents."),
+                          ("registre", date(2026, 6, 15), "Mise à jour sur le site du registre national."),
+                          ("fiche_synthetique", date(2026, 6, 15), "")):
+        obligations.declarer(data, "mimosas", oid, le, fait_le=le, note=note,
+                             quand=datetime(le.year, le.month, le.day, 18, 30))
+    print(f"Données de démonstration prêtes dans {DEMO}/")
     print("Lancer :  MOTEUR_DATA_DIR=demo/data MOTEUR_OUT_DIR=demo/out INTERFACE_MOT_DE_PASSE=demo "
           "uvicorn moteur.api:app --reload")
     print("Ouvrir :  http://localhost:8000/app/mimosas?au=2027-05-20   (mot de passe : demo)")

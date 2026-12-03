@@ -30,6 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import api as A
+from . import demo
 
 ICI = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(ICI / "templates"))
@@ -90,7 +91,10 @@ templates.env.globals["liens_ag_extensions"] = LIENS_AG_EXTENSIONS
 
 
 def aujourdhui(request: Request) -> date:
-    """La date du jour, ou celle de la démonstration (?au=2027-05-20, gardée en session)."""
+    """La date du jour, ou celle de la démonstration (?au=2027-05-20, gardée en session).
+    En mode démonstration (demo.py), la date est fixée par MITOYEN_DEMO_AU."""
+    if demo.actif():
+        return demo.jour()
     au = request.query_params.get("au")
     if au:
         try:
@@ -111,7 +115,8 @@ def page(request: Request, gabarit: str, copro: str | None = None, **ctx) -> HTM
     ctx.setdefault("onglet", gabarit.split(".")[0])
     return templates.TemplateResponse(request, gabarit, {
         "copro": copro, "fiche": fiche, "copros": A.lister_copros(), "jour": aujourdhui(request),
-        "jour_demo": request.session.get("au"), "message": request.session.pop("message", None),
+        "jour_demo": None if demo.actif() else request.session.get("au"),
+        "message": request.session.pop("message", None), "demo": demo.actif(), "demo_ouverte": demo.ouverte(),
         "petite_copro": bool(fiche) and A.consultation.regime(fiche)["applicable"],
         "absence": A.absence.charger(A.DOSSIER_DATA, copro) if copro else None, **ctx})
 
@@ -150,6 +155,17 @@ def connexion(request: Request, mot_de_passe: str = Form(...)):
         request.session["syndic"] = True
         return retour("/app", None)
     return page(request, "connexion.html", erreur="Mot de passe incorrect.")
+
+
+@routeur.post("/connexion/demo")
+def connexion_demo(request: Request):
+    """Démonstration ouverte au public : entrée en un clic, sans mot de passe."""
+    if not demo.ouverte():
+        raise HTTPException(404)
+    request.session.clear()
+    request.session["syndic"] = True
+    copros = A.lister_copros()
+    return retour(f"/app/{demo.COPRO}" if demo.COPRO in copros else "/app")
 
 
 @routeur.post("/deconnexion")

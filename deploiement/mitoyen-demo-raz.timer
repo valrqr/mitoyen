@@ -1,0 +1,10 @@
+# /etc/systemd/system/mitoyen-demo-raz.timer — chaque nuit à 3 h 30 (avant les redémarrages de 4 h).
+[Unit]
+Description=Mitoyen, remise à zéro nocturne de la démonstration
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1827,7 +1827,10 @@ def pdf_reglement(copro: str = Copro, usage: bool = Query(False, description="Se
 # --------------------------------------------------------------------------- #
 # Interface web du syndic (/app), branchée en dernier : elle s'appuie sur ce module
 # --------------------------------------------------------------------------- #
-from . import interface  # noqa: E402
+from . import demo, interface  # noqa: E402
+
+# Mode démonstration (demo.mitoyen.app) : sans effet si MITOYEN_DEMO n'est pas à 1
+app.middleware("http")(demo.garde)
 
 app.mount("/statique", interface.statiques, name="statique")
 app.include_router(interface.routeur)

@@ -10,6 +10,7 @@
   {% block tete %}{% endblock %}
 </head>
 <body>
+{% if demo %}<p class="bandeau-demo" role="note"><strong>Démonstration</strong> : copropriété fictive, données remises à zéro chaque nuit. Le dépôt de fichiers et les liens publics sont désactivés. <a href="https://mitoyen.app">Le site de Mitoyen</a></p>{% endif %}
 <div class="ossature">
   <aside class="barre">
     <a class="marque" href="/app{% if copro %}/{{ copro }}{% endif %}"><img src="/statique/icone_64.png" alt="">Mitoyen</a>

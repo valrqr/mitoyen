@@ -369,3 +369,8 @@ form.declaration button { justify-self: start; }
 .aide-frontiere th, .aide-frontiere td { text-align: left; vertical-align: top; padding: .6rem .8rem; border-bottom: 1px solid var(--filet); width: 50%; }
 .aide-frontiere th { font-weight: 600; border-bottom: 2px solid currentColor; }
 .aide-frontiere td:last-child { color: var(--gris); }
+
+/* Mode démonstration (moteur/demo.py) */
+.bandeau-demo { margin: 0; max-width: none; padding: .7rem clamp(1rem, 4vw, 3rem); background: var(--papier, #FFFFFF); border-bottom: 3px solid var(--orange, #C2410C); color: var(--encre, #1E1E1E); font-size: .95rem; }
+.bandeau-demo a { color: inherit; font-weight: 600; margin-left: .3rem; }
+.formulaire .bandeau-demo { background: var(--pierre, #F1F2EF); border: 0; border-left: 3px solid var(--orange, #C2410C); padding: .7rem .9rem; border-radius: 0; }

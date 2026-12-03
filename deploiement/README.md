@@ -116,6 +116,115 @@ Depuis l'ordinateur, pas depuis le serveur :
 curl -sI https://app.mitoyen.app/app | grep -iE '^(HTTP|strict-transport|x-robots)'
 ```
 
+## La démonstration (demo.mitoyen.app)
+
+Une deuxième instance, sur le même serveur, avec le même code : la copropriété fictive des Mimosas, remise à zéro chaque nuit à 3 h 30. Elle tourne sous son propre utilisateur (`mitoyen-demo`), avec ses propres données (`/var/lib/mitoyen-demo`) et ses propres réglages (`/etc/mitoyen/demo.env`) : rien ne la relie aux données de l'application. En mode démonstration (`moteur/demo.py`), un bandeau le rappelle sur chaque page, la date est fixée au 20 mai 2027, le dépôt de fichiers et la création de liens publics sont refusés, et chaque connexion est limitée à 60 formulaires par tranche de 10 minutes.
+
+Deux états, réglés par `MITOYEN_DEMO_OUVERTE` :
+
+| Valeur | État | Accès |
+|---|---|---|
+| `0` | Essais privés | Le mot de passe de la démo, donné aux testeurs |
+| `1` | Ouverte à tous | Un bouton « Entrer dans la démo », sans mot de passe |
+
+Avant de commencer : entrées DNS A et AAAA pour `demo` (même adresse que `app`), et `dig demo.mitoyen.app +short` qui répond.
+
+### 1. Le code à jour, l'utilisateur et les dossiers
+
+```bash
+sudo bash /opt/mitoyen/deploiement/mettre-a-jour.sh
+```
+
+```bash
+sudo adduser --system --group --no-create-home --home /var/lib/mitoyen-demo mitoyen-demo
+```
+
+```bash
+sudo install -d -o mitoyen-demo -g mitoyen-demo -m 750 /var/lib/mitoyen-demo /var/lib/mitoyen-demo/data /var/lib/mitoyen-demo/out
+```
+
+### 2. Les réglages et les secrets
+
+```bash
+sudo install -o root -g mitoyen-demo -m 640 /opt/mitoyen/deploiement/demo.env.exemple /etc/mitoyen/demo.env
+```
+
+```bash
+sudo python3 - <<'PY'
+import re, secrets
+f = "/etc/mitoyen/demo.env"
+s = open(f).read()
+for cle, n in (("MOTEUR_TOKEN", 32), ("INTERFACE_MOT_DE_PASSE", 9), ("INTERFACE_SECRET", 32)):
+    s = re.sub(rf"^{cle}=$", f"{cle}={secrets.token_urlsafe(n)}", s, flags=re.M)
+open(f, "w").write(s)
+print("Secrets générés.")
+PY
+```
+
+Le mot de passe des essais privés, plus court, est fait pour être donné aux testeurs :
+
+```bash
+sudo grep '^INTERFACE_MOT_DE_PASSE=' /etc/mitoyen/demo.env
+```
+
+C'est systemd, avec les droits de root, qui lit ces réglages au démarrage du service : le dossier `/etc/mitoyen` reste fermé aux deux utilisateurs des services.
+
+### 3. Les services, les données et le minuteur
+
+```bash
+sudo cp /opt/mitoyen/deploiement/mitoyen-demo.service /opt/mitoyen/deploiement/mitoyen-demo-raz.service /opt/mitoyen/deploiement/mitoyen-demo-raz.timer /etc/systemd/system/
+```
+
+```bash
+sudo systemctl daemon-reload
+```
+
+```bash
+sudo systemctl enable mitoyen-demo
+```
+
+```bash
+sudo bash /opt/mitoyen/deploiement/demo-remise-a-zero.sh
+```
+
+Il répond « Démo remise à zéro : … » et démarre la démo. Puis le minuteur de chaque nuit :
+
+```bash
+sudo systemctl enable --now mitoyen-demo-raz.timer
+```
+
+```bash
+curl -s http://127.0.0.1:8001/sante; echo
+```
+
+### 4. L'accueil HTTPS
+
+```bash
+sudo cp /opt/mitoyen/deploiement/Caddyfile /etc/caddy/Caddyfile
+```
+
+```bash
+sudo caddy validate --config /etc/caddy/Caddyfile
+```
+
+```bash
+sudo systemctl reload caddy
+```
+
+Vérifier depuis l'ordinateur : https://demo.mitoyen.app affiche la page de connexion avec le bandeau « Démonstration ». https://app.mitoyen.app doit toujours fonctionner.
+
+### Ouvrir la démo à tous (le 14 décembre)
+
+```bash
+sudo sed -i 's/^MITOYEN_DEMO_OUVERTE=0$/MITOYEN_DEMO_OUVERTE=1/' /etc/mitoyen/demo.env
+```
+
+```bash
+sudo systemctl restart mitoyen-demo
+```
+
+Pour la refermer : la même commande avec `1` et `0` inversés.
+
 ## Mettre à jour
 
 Après chaque `git push` sur le dépôt public :
@@ -133,6 +242,7 @@ Le script récupère le code, met à jour les bibliothèques, redémarre le serv
 | `ensurepip is not available` en créant l'environnement Python | `sudo apt install -y python3.14-venv` (le numéro suit la version de Python du serveur, `python3 --version`), puis `sudo rm -rf /opt/mitoyen/.venv` et recommencer l'étape 3 |
 | L'interface ne répond pas | `sudo journalctl -u mitoyen -n 50 --no-pager` |
 | Pas de HTTPS, erreur de certificat | `sudo journalctl -u caddy -n 50 --no-pager` (le DNS pointe-t-il bien vers le serveur ? `dig app.mitoyen.app +short`) |
-| État des deux services | `systemctl status mitoyen caddy --no-pager` |
+| État des services | `systemctl status mitoyen mitoyen-demo caddy --no-pager` |
+| Dernières remises à zéro de la démo | `systemctl list-timers mitoyen-demo-raz.timer` et `sudo journalctl -u mitoyen-demo-raz -n 20 --no-pager` |
 
 Les messages d'erreur peuvent contenir l'adresse du serveur ou des chemins : les relire avant de les partager.

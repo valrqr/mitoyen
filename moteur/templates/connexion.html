@@ -7,14 +7,19 @@
 </head>
 <body>
 <div class="connexion">
-  <form class="formulaire" method="post" action="/app/connexion">
+  <form class="formulaire" method="post" action="{{ '/app/connexion/demo' if demo_ouverte else '/app/connexion' }}">
     <a class="marque" href="/app"><img src="/statique/icone_64.png" alt="">Mitoyen</a>
     <p class="discret" style="margin:0">Partagez les murs, plus les frais de syndic.</p>
-    <label>Mot de passe du syndic
+    {% if demo %}<p class="bandeau-demo" role="note"><strong>Démonstration</strong> : une copropriété fictive, « Les Mimosas », à manipuler librement. Les données sont remises à zéro chaque nuit.</p>{% endif %}
+    {% if demo_ouverte %}
+    <button type="submit">Entrer dans la démo</button>
+    {% else %}
+    <label>{{ "Mot de passe de la démo" if demo else "Mot de passe du syndic" }}
       <input type="password" name="mot_de_passe" autocomplete="current-password" required autofocus>
     </label>
     {% if erreur %}<p class="erreur" role="alert" style="margin:0">{{ erreur }}</p>{% endif %}
     <button type="submit">Se connecter</button>
+    {% endif %}
   </form>
 </div>
 </body>
