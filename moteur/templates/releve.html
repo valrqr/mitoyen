@@ -10,7 +10,7 @@
   <ul class="liste-releve">
     {% for x in etat %}
     <li class="{{ 'ok' if x.ok else 'manque' }}">
-      <span class="pastille" aria-hidden="true">{{ "✓" if x.ok else "!" }}</span>
+      <span class="pastille" aria-hidden="true">{{ icone("check" if x.ok else "priority_high") }}</span>
       <div><strong>{{ x.titre }}</strong><span class="visuellement-cache">{{ " : fait" if x.ok else " : à faire" }}</span><br><span class="discret">{{ x.detail }}</span></div>
     </li>
     {% endfor %}

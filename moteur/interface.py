@@ -28,6 +28,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 
 from . import api as A
 from . import demo
@@ -87,6 +88,29 @@ def ajouter_module(rubriques=(), taches=(), gabarits: Path | None = None, liens_
 
 
 templates.env.globals["rubriques_extensions"] = RUBRIQUES_EXTENSIONS
+
+# Icônes Material Symbols (moteur/icones/README.md), intégrées en SVG dans les pages
+_ICONES = {f.stem: re.search(r'<path d="([^"]+)"', f.read_text()).group(1)
+           for f in (Path(__file__).parent / "icones").glob("*.svg")}
+ICONES_RUBRIQUES = {
+    "tableau": "dashboard", "impayes": "money_off", "appels": "request_quote", "comptes": "account_balance",
+    "ag": "groups", "consultations": "how_to_vote", "travaux": "construction", "plan": "date_range",
+    "signalements": "flag", "coproprietaires": "contacts", "obligations": "fact_check", "documents": "folder",
+}
+
+
+def icone(nom: str, classe: str = "") -> Markup:
+    """Une icône en SVG, décorative (le texte qui l'accompagne porte le sens) ; vide si elle n'existe pas."""
+    d = _ICONES.get(nom)
+    if not d:
+        return Markup("")
+    classes = f"icone {classe}".strip()
+    return Markup(f'<svg class="{classes}" viewBox="0 -960 960 960" aria-hidden="true" focusable="false">'
+                  f'<path d="{d}"/></svg>')
+
+
+templates.env.globals["icone"] = icone
+templates.env.globals["icones_rubriques"] = ICONES_RUBRIQUES
 templates.env.globals["liens_ag_extensions"] = LIENS_AG_EXTENSIONS
 
 

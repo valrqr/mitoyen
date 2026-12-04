@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titre %}Vente d'un lot{% endblock %}
 {% block contenu %}
-<p><a href="/app/{{ copro }}/documents#vente">← Retour aux documents</a></p>
+<p><a href="/app/{{ copro }}/documents#vente">{{ icone("arrow_back") }}Retour aux documents</a></p>
 <h1>Vente d'un lot</h1>
 <p class="chapeau">Avant la promesse, le <a href="/app/{{ copro }}/documents#vente">dossier de vente</a>. Avant l'acte, l'état daté que le notaire vous demande. Après l'acte, l'avis de mutation et le nouveau copropriétaire. Ici, sans honoraires : chez un syndic professionnel, l'état daté peut coûter jusqu'à 380 €.</p>
 
@@ -51,7 +51,7 @@
   <ul class="controles">
     {% for e in v.etapes %}
     <li class="{{ 'ok' if e.fait else 'ko' }}">
-      <span class="marque-controle" aria-hidden="true">{{ "✓" if e.fait else "!" }}</span>
+      <span class="marque-controle" aria-hidden="true">{{ icone("check" if e.fait else "priority_high") }}</span>
       <span><strong>{{ e.texte }}</strong><br><span class="discret">{{ e.detail }}</span></span>
       <span class="visuellement-cache">{{ "fait" if e.fait else "à faire" }}</span>
     </li>

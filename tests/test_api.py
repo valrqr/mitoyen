@@ -1966,3 +1966,14 @@ def test_aide_frontiere_du_support(monkeypatch):
     assert "mailto:support@exemple.org" in page and "48 heures" in page
     assert 'href="/app/mimosas/aide"' in page
 
+
+
+def test_icones_material_symbols():
+    """Chaque rubrique du menu a son icône, intégrée en SVG (rien n'est chargé depuis Google)."""
+    from moteur import interface as I
+    assert all(n in I._ICONES for n in I.ICONES_RUBRIQUES.values())
+    svg = I.icone("folder")
+    assert svg.startswith('<svg class="icone"') and 'aria-hidden="true"' in svg and "google" not in svg
+    assert I.icone("inexistante") == ""
+    page = _session_syndic().get("/app/mimosas").text
+    assert page.count('class="icone"') >= len(I.ICONES_RUBRIQUES) - 1 and "fonts.googleapis" not in page

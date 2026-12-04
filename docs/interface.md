@@ -68,6 +68,10 @@ La rubrique « Obligations » liste ce que la loi impose à la copropriété, d�
 - Quand une obligation demande un vote (DPE collectif, projet de plan pluriannuel de travaux, individualisation des frais de chauffage), la page montre le projet de résolution et sa majorité ; il est ajouté à l'ordre du jour type proposé à la création d'une AG, avec le prestataire et le montant à compléter d'après les devis.
 - Le bulletin de santé compte les obligations à jour (« 6 sur 11 à jour ») et détaille celles en retard, à faire ou à vérifier.
 
+## Icônes
+
+Le menu, les liens du bas de la barre latérale, les marques de contrôle (conforme, point d'attention, information manquante) et les liens de retour portent des icônes Material Symbols de Google, sous licence Apache 2.0. Elles sont copiées dans `moteur/icones/` et intégrées en SVG dans les pages : rien n'est chargé depuis les serveurs de Google. Dans un gabarit : `{{ icone("folder") }}` ; la couleur suit le texte.
+
 ## Mode démonstration
 
 Pour une instance publique de démonstration (demo.mitoyen.app), avec la copropriété fictive des Mimosas recréée chaque nuit par `scripts/demo_interface.py`. Réglages : `MITOYEN_DEMO=1` l'active ; `MITOYEN_DEMO_OUVERTE=1` remplace le mot de passe par un bouton « Entrer dans la démo » (à `0`, le mot de passe de l'interface sert aux essais privés) ; `MITOYEN_DEMO_AU` fixe la date du jour (20 mai 2027 par défaut).

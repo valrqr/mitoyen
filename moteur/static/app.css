@@ -35,8 +35,8 @@ a { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; border-radius: 2px; }
 
 /* ----- Ossature : barre latérale + contenu ----- */
-.ossature { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 100vh;
-            background: linear-gradient(to right, var(--papier) 15rem, var(--pierre) 15rem); }
+.ossature { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); min-height: 100vh;
+            background: linear-gradient(to right, var(--papier) 16.5rem, var(--pierre) 16.5rem); }
 .barre {
   background: var(--papier); border-right: 1px solid var(--filet); padding: 1.4rem 1.1rem;
   display: flex; flex-direction: column; gap: 1.6rem; position: sticky; top: 0; height: 100vh;
@@ -374,3 +374,18 @@ form.declaration button { justify-self: start; }
 .bandeau-demo { margin: 0; max-width: none; padding: .7rem clamp(1rem, 4vw, 3rem); background: var(--papier, #FFFFFF); border-bottom: 3px solid var(--orange, #C2410C); color: var(--encre, #1E1E1E); font-size: .95rem; }
 .bandeau-demo a { color: inherit; font-weight: 600; margin-left: .3rem; }
 .formulaire .bandeau-demo { background: var(--pierre, #F1F2EF); border: 0; border-left: 3px solid var(--orange, #C2410C); padding: .7rem .9rem; border-radius: 0; }
+
+/* Icônes Material Symbols (moteur/icones), intégrées en SVG ; la couleur suit le texte */
+.icone { width: 1.25em; height: 1.25em; fill: currentColor; flex: none; vertical-align: -0.25em; }
+a .icone, button .icone { margin-right: .4em; }
+a .icone:last-child:not(:first-child) { margin-right: 0; margin-left: .4em; }
+.barre nav a { display: flex; align-items: center; gap: .65rem; }
+.barre nav a .icone { margin: 0; width: 1.3rem; height: 1.3rem; }
+.barre .bas a { display: inline-flex; align-items: center; }
+.barre .bas a .icone { width: 1.15rem; height: 1.15rem; }
+.barre .bas button { display: inline-flex; align-items: center; justify-content: center; }
+.b-marque .icone, .marque-controle .icone, .liste-releve .pastille .icone { width: 1.1rem; height: 1.1rem; margin: 0; vertical-align: 0; }
+.b-cle { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; border-radius: 50%; vertical-align: -0.3em; color: var(--papier); background: var(--encre); }
+.b-cle.b-attention { background: var(--orange); }
+.b-cle.b-inconnu { background: var(--alu); color: var(--encre); }
+.b-cle .icone { width: .85rem; height: .85rem; margin: 0; vertical-align: 0; }

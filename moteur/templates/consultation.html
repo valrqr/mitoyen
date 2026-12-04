@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titre %}{{ c.titre }}{% endblock %}
 {% block contenu %}
-<p><a href="/app/{{ copro }}/consultations">← Toutes les consultations</a></p>
+<p><a href="/app/{{ copro }}/consultations">{{ icone("arrow_back") }}Toutes les consultations</a></p>
 <h1>{{ c.titre }}</h1>
 <p class="chapeau">Réponses attendues avant le {{ c.repondre_avant|date_fr }}.{% if a_organiser %} Demandée par {{ copros[c.demande.par].nom }} le {{ c.demande.le|date_fr }} : à organiser avant le {{ a_organiser|date_fr }}.{% endif %}</p>
 <div class="bref-decision"><strong>Décision proposée</strong><p>{{ c.resolution }}</p></div>

@@ -12,7 +12,7 @@
     <ul class="controles">
       {% for c in controles %}
       <li class="{{ 'ok' if c.ok else 'ko' }}">
-        <span class="marque-controle" aria-hidden="true">{{ "✓" if c.ok else "!" }}</span>
+        <span class="marque-controle" aria-hidden="true">{{ icone("check" if c.ok else "priority_high") }}</span>
         <span><strong>{{ c.controle }}</strong><br><span class="discret">{{ c.detail }}</span></span>
         <span class="visuellement-cache">{{ "vérifié" if c.ok else "à régler" }}</span>
       </li>

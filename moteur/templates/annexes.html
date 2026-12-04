@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block titre %}Annexes comptables {{ N }}{% endblock %}
 {% block contenu %}
-<p><a href="/app/{{ copro }}/comptes">← Retour à la comptabilité</a></p>
+<p><a href="/app/{{ copro }}/comptes">{{ icone("arrow_back") }}Retour à la comptabilité</a></p>
 <h1>Annexes comptables de l'exercice {{ N }}</h1>
 <p class="chapeau">Les cinq annexes à joindre à la convocation de l'assemblée générale qui approuve les comptes, du {{ r.du|date_fr }} au {{ r.au|date_fr }}. Elles se calculent à partir de ce que vous avez déjà saisi : rien n'est à recopier.</p>
 
 <nav class="exercices" aria-label="Exercice">
-  <a href="?exercice={{ N - 1 }}">← Exercice {{ N - 1 }}</a>
-  <a href="?exercice={{ N + 1 }}">Exercice {{ N + 1 }} →</a>
+  <a href="?exercice={{ N - 1 }}">{{ icone("arrow_back") }}Exercice {{ N - 1 }}</a>
+  <a href="?exercice={{ N + 1 }}">Exercice {{ N + 1 }}{{ icone("arrow_forward") }}</a>
 </nav>
 
 <div class="colonnes">
@@ -16,7 +16,7 @@
     <ul class="controles">
       {% for c in r.controles %}
       <li class="{{ 'ok' if c.ok else 'ko' }}">
-        <span class="marque-controle" aria-hidden="true">{{ "✓" if c.ok else "!" }}</span>
+        <span class="marque-controle" aria-hidden="true">{{ icone("check" if c.ok else "priority_high") }}</span>
         <span><strong>{{ c.controle }}</strong><br><span class="discret">{{ c.detail }}</span></span>
         <span class="visuellement-cache">{{ "vérifié" if c.ok else "à régler" }}</span>
       </li>
