@@ -43,7 +43,10 @@ a { color: inherit; text-underline-offset: 3px; }
 }
 .marque { display: flex; align-items: center; gap: .55rem; text-decoration: none; font-weight: 600; font-size: 1.3rem; }
 .marque img { width: 30px; height: 30px; }
-.copro-nom { font-size: .88rem; color: var(--gris); margin-top: -1rem; padding-left: 2.6rem; }
+/* Barre latérale : le logo seul, plus grand et centré, le nom de la copropriété dessous */
+.barre .marque { justify-content: center; }
+.barre .marque img { width: 56px; height: 56px; }
+.copro-nom { font-size: .88rem; color: var(--gris); margin-top: -.9rem; text-align: center; }
 .barre nav { display: flex; flex-direction: column; gap: .15rem; }
 .barre nav a {
   text-decoration: none; padding: .5rem .7rem; border-radius: var(--rayon); color: var(--gris);
