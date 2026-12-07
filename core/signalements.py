@@ -270,8 +270,13 @@ def marquer_declare(racine: Path, copro: str, sid: str, maintenant: datetime | N
 # --------------------------------------------------------------------------- #
 # Affiche du hall, avec QR code
 # --------------------------------------------------------------------------- #
-def affiche(fiche: dict, url: str, chemin: Path | None = None) -> bytes:
-    """Une page A4 à afficher dans le hall : comment signaler, QR code, numéros d'urgence."""
+URGENCES_EN = {"Pompiers, urgence vitale": "Fire brigade, life-threatening emergency",
+               "Odeur ou fuite de gaz (GRDF, gratuit, 24 h/24)": "Gas smell or leak (free, 24/7)"}
+
+
+def affiche(fiche: dict, url: str, chemin: Path | None = None, anglais: bool = False) -> bytes:
+    """Une page A4 à afficher dans le hall : comment signaler, QR code, numéros d'urgence.
+    anglais=True (immeuble avec au moins un meublé de tourisme) : chaque texte suivi de sa traduction."""
     from reportlab.graphics import renderPDF
     from reportlab.graphics.barcode.qr import QrCodeWidget
     from reportlab.graphics.shapes import Drawing
@@ -284,51 +289,65 @@ def affiche(fiche: dict, url: str, chemin: Path | None = None) -> bytes:
     normale, grasse = polices(True)
     tampon = io.BytesIO()
     c = canvas.Canvas(tampon, pagesize=A4)
-    c.setTitle("Signaler un problème dans l’immeuble")
+    c.setTitle("Signaler un problème dans l’immeuble" + (" / Report a problem in the building" if anglais else ""))
     larg, haut = A4
     x = 22 * mm
-    y = haut - 30 * mm
-    c.setFillColorRGB(0.11, 0.1, 0.09)
-    c.setFont(grasse, 26)
-    c.drawString(x, y, "Un problème dans l’immeuble ?")
-    y -= 11 * mm
-    c.setFont(normale, 13)
+    y = haut - (26 if anglais else 30) * mm
+    encre, gris = (0.11, 0.1, 0.09), (0.34, 0.33, 0.31)
+
+    def ecrire(texte, police, taille, pas, couleur=encre, centre=False):
+        nonlocal y
+        c.setFillColorRGB(*couleur)
+        c.setFont(police, taille)
+        (c.drawCentredString(larg / 2, y, texte) if centre else c.drawString(x, y, texte))
+        y -= pas * mm
+
+    ecrire("Un problème dans l’immeuble ?", grasse, 26, 9 if anglais else 11)
+    if anglais:
+        ecrire("A problem in the building?", grasse, 17, 10, gris)
     for ligne in ("Panne, fuite, porte qui ferme mal, dégradation :",
                   "signalez-le au syndic en scannant ce code avec votre téléphone."):
-        c.drawString(x, y, ligne)
-        y -= 6.5 * mm
+        ecrire(ligne, normale, 13, 6.5)
+    if anglais:
+        y -= 1 * mm
+        for ligne in ("Breakdown, leak, door not closing, damage:",
+                      "report it to the building manager by scanning this code with your phone."):
+            ecrire(ligne, normale, 12, 6, gris)
 
-    cote = 80 * mm
+    cote = (70 if anglais else 80) * mm
     w = QrCodeWidget(url)
     w.barLevel = "M"
     b = w.getBounds()
     d = Drawing(cote, cote, transform=[cote / (b[2] - b[0]), 0, 0, cote / (b[3] - b[1]), 0, 0])
     d.add(w)
-    y -= cote + 6 * mm
+    y -= cote + 4 * mm
     renderPDF.draw(d, c, (larg - cote) / 2, y)
     y -= 8 * mm
-    c.setFont(normale, 11)
-    c.drawCentredString(larg / 2, y, url)
+    ecrire(url, normale, 11, 14 if anglais else 16, encre, centre=True)
 
-    y -= 16 * mm
-    c.setFont(grasse, 15)
-    c.drawString(x, y, "En cas d’urgence, appelez d’abord :")
-    y -= 8.5 * mm
-    c.setFont(normale, 13)
+    ecrire("En cas d’urgence, appelez d’abord :", grasse, 15, 6.5 if anglais else 8.5)
+    if anglais:
+        ecrire("In an emergency, call first:", normale, 12, 8, gris)
     for libelle, numero in URGENCES + astreintes(fiche):
+        c.setFillColorRGB(*encre)
         c.setFont(grasse, 13)
         c.drawString(x, y, numero)
         c.setFont(normale, 13)
         c.drawString(x + 44 * mm, y, libelle)
+        if anglais and libelle in URGENCES_EN:
+            y -= 5.5 * mm
+            c.setFillColorRGB(*gris)
+            c.setFont(normale, 11)
+            c.drawString(x + 44 * mm, y, URGENCES_EN[libelle])
         y -= 7.5 * mm
-    y -= 6 * mm
-    c.setFont(normale, 10.5)
-    c.setFillColorRGB(0.34, 0.33, 0.31)
-    for ligne in ("Sans téléphone ? Déposez un mot dans la boîte aux lettres du syndic.",
-                  "Décrivez ce qui est abîmé ou en panne ; ne nommez personne.",
-                  f"{fiche['copropriete']['nom']}"):
-        c.drawString(x, y, ligne)
-        y -= 6 * mm
+    y -= 5 * mm
+    pied = ["Sans téléphone ? Déposez un mot dans la boîte aux lettres du syndic.",
+            "Décrivez ce qui est abîmé ou en panne ; ne nommez personne."]
+    if anglais:
+        pied += ["No phone? Leave a note in the building manager’s letterbox.",
+                 "Describe what is damaged or not working; do not name anyone."]
+    for ligne in pied + [f"{fiche['copropriete']['nom']}"]:
+        ecrire(ligne, normale, 10.5, 5.5 if anglais else 6, gris)
     c.showPage()
     c.save()
     pdf = tampon.getvalue()

@@ -62,12 +62,6 @@ def main() -> None:
     banque.importer(data, "mimosas", (RACINE / "exemples" / "banque" / "releve_mimosas_2027.csv").read_bytes(),
                     "releve_mimosas_2027.csv", date(2027, 5, 20))
     meubles_tourisme.enregistrer(fiche, data, "mimosas", 9, date(2027, 5, 2), residence_principale=False)
-    odj = assemblee.ordre_du_jour_type(fiche)
-    pt = meubles_tourisme.point_information(fiche, meubles_tourisme.charger(data, "mimosas"), date(2027, 6, 12))
-    odj.append({k: v for k, v in pt.items() if not k.startswith("_")})
-    a = assemblee.creer_ag(data, "mimosas", fiche, date(2027, 6, 12), "10h", "Salle commune, rez-de-chaussée", odj,
-                           aujourd_hui=date(2027, 5, 1))
-    meubles_tourisme.marquer_inscrites(data, "mimosas", pt["_declarations"], a["id"])
     # Un dossier de travaux ouvert depuis le plan (porte de hall), avec trois devis
     d = plan_travaux.ouvrir_dossier(data, "mimosas", fiche, "L01", date(2027, 3, 2))
     devis = RACINE / "exemples" / "devis"
@@ -77,6 +71,15 @@ def main() -> None:
             ("Menuiserie du Port", "4150", date(2027, 5, 15), "devis_menuiserie_du_port.pdf", date(2027, 4, 18))):
         travaux.ajouter_devis(data, "mimosas", d, entreprise, ht, "10", 30, validite, "",
                               (devis / pdf).read_bytes(), recu)
+    # L'AG du 12 juin : ordre du jour type, une résolution par devis encore valable, point meublés de tourisme
+    odj = assemblee.ordre_du_jour_type(fiche)
+    valables = {**d, "devis": [x for x in d["devis"] if (x["valide_jusqu_au"] or "9999") >= "2027-06-12"]}
+    odj += assemblee.resolutions_depuis_dossier(valables)
+    pt = meubles_tourisme.point_information(fiche, meubles_tourisme.charger(data, "mimosas"), date(2027, 6, 12))
+    odj.append({k: v for k, v in pt.items() if not k.startswith("_")})
+    a = assemblee.creer_ag(data, "mimosas", fiche, date(2027, 6, 12), "10h", "Salle commune, rez-de-chaussée", odj,
+                           aujourd_hui=date(2027, 5, 1))
+    meubles_tourisme.marquer_inscrites(data, "mimosas", pt["_declarations"], a["id"])
     # Le règlement en clair, tel que l'IA le rédige à partir du règlement fictif (citations vérifiées)
     r = reglement.importer(data, "mimosas", (RACINE / "exemples" / "reglement" / "reglement_mimosas.pdf").read_bytes(),
                            "reglement_mimosas.pdf", date(2027, 4, 2))

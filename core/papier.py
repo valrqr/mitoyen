@@ -505,7 +505,8 @@ def enregistrer_envoi(racine: Path, copro: str, fiche: dict, cid: str, document:
     if notifie_le and notifie_le < envoye_le:
         raise PapierInvalide("La date de notification ne peut pas précéder la date d'envoi")
     registre = charger_registre(racine, copro)
-    e = {"id": f"E{len(registre) + 1:04d}", "coproprietaire": cid, "document": document, "canal": canal_envoi,
+    suivant = max((int(x["id"][1:]) for x in registre if x["id"][1:].isdigit()), default=0) + 1
+    e = {"id": f"E{suivant:04d}", "coproprietaire": cid, "document": document, "canal": canal_envoi,
          "envoye_le": envoye_le.isoformat(), "numero": numero.strip()[:40],
          "notifie_le": notifie_le.isoformat() if notifie_le else None, "statut": "notifie" if notifie_le else "envoye",
          "note": note.strip()[:300]}

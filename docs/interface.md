@@ -68,6 +68,12 @@ La rubrique « Obligations » liste ce que la loi impose à la copropriété, d�
 - Quand une obligation demande un vote (DPE collectif, projet de plan pluriannuel de travaux, individualisation des frais de chauffage), la page montre le projet de résolution et sa majorité ; il est ajouté à l'ordre du jour type proposé à la création d'une AG, avec le prestataire et le montant à compléter d'après les devis.
 - Le bulletin de santé compte les obligations à jour (« 6 sur 11 à jour ») et détaille celles en retard, à faire ou à vérifier.
 
+## Convocations
+
+Sur la page d'une AG, « Préparer toutes les convocations » produit d'un coup, pour chaque copropriétaire, un PDF complet : la lettre de convocation (date, lieu, ordre du jour avec les projets de résolution et leur majorité, comment voter sans venir, où consulter les justificatifs), « L'AG en bref », ce que chaque résolution lui coûterait, son formulaire de vote par correspondance, puis les pièces que l'ordre du jour impose de joindre (décret du 17 mars 1967, art. 11) : annexes comptables si l'AG approuve les comptes, projet de plan de travaux s'il est présenté, et **le devis visé par chaque résolution de travaux, joint automatiquement**. La lettre renvoie au numéro de chaque pièce.
+
+Les convocations sont triées selon le canal de chacun : un lot postal à imprimer (recto-verso, page d'adresse) pour la lettre recommandée, un ZIP et la liste des adresses pour un service de lettre recommandée électronique ; un simple mail ne vaut pas convocation. Chaque envoi est inscrit au registre au statut « préparé ». Refaire les convocations remplace ce qui n'est pas encore parti. Les boutons par copropriétaire restent disponibles pour refaire un seul document.
+
 ## Icônes
 
 Le menu, les liens du bas de la barre latérale, les marques de contrôle (conforme, point d'attention, information manquante) et les liens de retour portent des icônes Material Symbols de Google, sous licence Apache 2.0. Elles sont copiées dans `moteur/icones/` et intégrées en SVG dans les pages : rien n'est chargé depuis les serveurs de Google. Dans un gabarit : `{{ icone("folder") }}` ; la couleur suit le texte.

@@ -1977,3 +1977,44 @@ def test_icones_material_symbols():
     assert I.icone("inexistante") == ""
     page = _session_syndic().get("/app/mimosas").text
     assert page.count('class="icone"') >= len(I.ICONES_RUBRIQUES) - 1 and "fonts.googleapis" not in page
+
+
+def test_convocations_completes_avec_devis_joints():
+    """Une convocation par copropriétaire, devis joints automatiquement, tri courrier / électronique, registre."""
+    import zipfile
+    from pypdf import PdfReader
+    exemple = Path(__file__).resolve().parent.parent / "exemples" / "devis"
+    corps = {"titre": "Ravalement de la façade côté cour", "nature": "entretien"}
+    did = c.post("/copros/mimosas/travaux", json=corps, headers=H).json()["id"]
+    for ent, ht, pdf in (("Façades Azur", "18000", "devis_portes_azur.pdf"),
+                         ("Peintures du Port", "16500", "devis_fermetures_nicoises.pdf")):
+        with open(exemple / pdf, "rb") as f:
+            assert c.post(f"/copros/mimosas/travaux/{did}/devis", headers=H,
+                          data={"entreprise": ent, "montant_ht": ht, "taux_tva": "10"},
+                          files={"fichier": ("d.pdf", f, "application/pdf")}).status_code == 201
+    a = c.post(AG, headers=H, json={"date": "2027-11-20", "heure": "18h30", "lieu": "Salle commune",
+                                    "suffixe": "convoc", "dossiers": [did],
+                                    "resolutions": [{"titre": "Approbation des comptes de l'exercice 2026",
+                                                     "majorite": "24"}]}).json()
+    r = c.post(f"{AG}/{a['id']}/convocations", headers=H, params={"au": "2027-10-01"},
+               json={"consultation_pieces": "chez le syndic, le 10 novembre de 18 h à 20 h"})
+    assert r.status_code == 200, r.text
+    res = r.json()
+    assert res["nb_convocations"] == 14 and res["nb_courriers"] == 2 and res["manquants"] == []
+    assert res["documents_communs"][0].startswith("Annexes comptables de l'exercice 2026")
+    assert sum(t.startswith("Devis ") for t in res["documents_communs"]) == 2
+    # La convocation de CP01 : la lettre renvoie aux devis, qui suivent ses documents personnels
+    pdf = PdfReader(str(Path(res["dossier"]) / "par_coproprietaire" / "convocation_CP01_Martin_Alice.pdf"))
+    lettre = pdf.pages[0].extract_text() + pdf.pages[1].extract_text()
+    assert "Ravalement de la façade" in lettre and "document joint n°" in lettre
+    assert "le 10 novembre de 18 h à 20 h" in " ".join(" ".join(p.extract_text() for p in pdf.pages[:3]).split())
+    # Courrier : lot postal ; adresse électronique : ZIP pour le recommandé électronique
+    with zipfile.ZipFile(res["zip_electronique"]) as z:
+        noms = z.namelist()
+    assert "destinataires.csv" in noms and len([n for n in noms if n.endswith(".pdf")]) == 12
+    reg = [e for e in c.get(f"{AG}/{a['id']}/convocations", headers=H).json()["lignes"]]
+    assert all(l["etat"] == "en_attente" for l in reg)
+    # Refaire ne double pas le registre
+    c.post(f"{AG}/{a['id']}/convocations", headers=H, params={"au": "2027-10-02"}, json={})
+    envois = [e for l in c.get(f"{AG}/{a['id']}/convocations", headers=H).json()["lignes"] for e in l["envois"]]
+    assert len(envois) == 14

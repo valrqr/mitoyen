@@ -40,6 +40,7 @@ Routes :
     GET  /copros/{copro}/ag/{ag}/formulaires/{id}           formulaire de vote par correspondance pré-rempli (PDF)
     GET  /copros/{copro}/ag/{ag}/votre-part/{id}            ce que chaque résolution coûterait à ce copropriétaire (PDF)
     GET  /copros/{copro}/ag/{ag}/en-bref/{id}               « L'AG en bref » : une page, avant l'AG ou après le dépouillement
+    POST /copros/{copro}/ag/{ag}/convocations               toutes les convocations : lettre, documents de chacun, pièces jointes
     GET  /copros/{copro}/ag/{ag}/echeances/{id}.ics         échéances des dépenses adoptées, pour l'agenda
     PUT  /copros/{copro}/ag/{ag}/correspondance/{id}        enregistre un formulaire reçu (refusé hors délai)
     PUT  /copros/{copro}/ag/{ag}/presences                  présents, visio, mandats (contrôle de l'art. 22)
@@ -112,6 +113,7 @@ from avis_appel import FicheInvalide, dossier_appel, generer_appel  # noqa: E402
 from fiche_copro import HORIZON_ALERTES_JOURS, alertes_echeancier, charger_fiche, echeances, valider  # noqa: E402
 import ag as assemblee  # noqa: E402
 import papier  # noqa: E402
+import convocation  # noqa: E402
 import plan_travaux  # noqa: E402
 import vente  # noqa: E402
 import banque  # noqa: E402
@@ -973,6 +975,92 @@ def rappels_du_jour(au: date | None = Query(None)) -> dict:
 def controle_convocations(copro: str = Copro, ag_id: str = AgId) -> dict:
     fiche, a = fiche_de(copro), ag_de(copro, ag_id)
     return papier.controle_convocations(fiche, a, papier.charger_registre(DOSSIER_DATA, copro))
+
+
+def dossier_convocations(copro: str, ag_id: str) -> Path:
+    return DOSSIER_SORTIE / copro / "ag" / ag_id / "convocations"
+
+
+def preparer_convocations(copro: str, ag_id: str, jour: date | None = None) -> dict:
+    """Toutes les convocations d'une AG : lettre, documents propres à chacun, pièces de l'article 11."""
+    jour = jour or date.today()
+    fiche, a = fiche_de(copro), ag_de(copro, ag_id)
+    travail = DOSSIER_SORTIE / copro / "ag" / ag_id / "_preparation"
+    travail.mkdir(parents=True, exist_ok=True)
+    manquants: list[str] = []
+
+    # Pièces communes, d'après l'ordre du jour
+    communs = []
+    for p in convocation.pieces_communes(a):
+        if p["type"] == "annexes":
+            r = next(x for x in a["resolutions"] if x["num"] == p["resolutions"][0])
+            annee = re.search(r"\b(20\d\d)\b", r["titre"])
+            exercice = int(annee.group(1)) if annee else date.fromisoformat(a["date"]).year - 1
+            res = annexes.calculer(fiche, DOSSIER_SORTIE, DOSSIER_DATA, copro, exercice, jour)
+            communs.append({"titre": f"Annexes comptables de l'exercice {exercice}",
+                            "chemin": annexes.generer_pdf(fiche, res, travail / "annexes.pdf"),
+                            "resolutions": p["resolutions"]})
+        elif p["type"] == "plan":
+            if not plan_travaux.plan_de(fiche):
+                manquants.append("Le plan de travaux présenté n'est pas dans la fiche : joignez-le vous-même.")
+                continue
+            communs.append({"titre": "Projet de plan pluriannuel de travaux",
+                            "chemin": plan_travaux.generer_pdf(fiche, travail / "plan.pdf",
+                                                               plan_travaux.charger_suivi(DOSSIER_DATA, copro),
+                                                               None, Decimal(0), jour),
+                            "resolutions": p["resolutions"]})
+        else:
+            try:
+                chemin, d = dossier_de(copro, p["dossier"])
+            except HTTPException:
+                manquants.append(f"Résolution {p['resolutions'][0]} : dossier de travaux {p['dossier']} introuvable.")
+                continue
+            dv = next((x for x in d.get("devis", []) if x["id"] == p["devis"]), None)
+            if not dv or not dv.get("fichier") or not (chemin / dv["fichier"]).is_file():
+                manquants.append(f"Résolution {p['resolutions'][0]} : le PDF du devis {p['devis']} n'a pas été "
+                                 "déposé dans le dossier de travaux.")
+                continue
+            communs.append({"titre": f"Devis {dv['id']} de {dv['entreprise']} ({d['titre']})",
+                            "chemin": chemin / dv["fichier"], "resolutions": p["resolutions"]})
+
+    # Documents propres à chacun
+    chiffree = any(quote_part.cout(fiche, r) for r in a["resolutions"])
+    personnels = {}
+    for c in fiche["coproprietaires"]:
+        cid, docs = c["id"], []
+        docs.append(("L'assemblée en bref", ag_bref.generer_pdf(fiche, a, cid, travail / f"en_bref_{cid}.pdf")))
+        if chiffree:
+            docs.append(("Ce que chaque résolution vous coûterait",
+                         quote_part.generer_pdf(fiche, a, cid, travail / f"votre_part_{cid}.pdf")))
+        try:
+            docs.append(("Formulaire de vote par correspondance",
+                         assemblee.generer_formulaire(fiche, a, cid, travail / f"formulaire_{cid}.pdf")))
+        except assemblee.AGInvalide:
+            pass                                    # aucune résolution soumise au vote
+        personnels[cid] = docs
+
+    res = convocation.preparer(fiche, a, dossier_convocations(copro, ag_id), personnels, communs,
+                               DOSSIER_DATA, copro, jour, lien_comptes(copro))
+    import shutil
+    shutil.rmtree(travail, ignore_errors=True)
+    return {**res, "manquants": manquants}
+
+
+class PreparationConvocations(BaseModel):
+    consultation_pieces: str | None = Field(None, max_length=200,
+                                            description="Lieu, jours et heures de consultation des justificatifs")
+
+
+@app.post("/copros/{copro}/ag/{ag_id}/convocations", dependencies=[Depends(verifier_cle)])
+def api_preparer_convocations(corps: PreparationConvocations, copro: str = Copro, ag_id: str = AgId,
+                              au: date | None = Query(None)) -> dict:
+    """Prépare toutes les convocations : un PDF complet par copropriétaire, le lot postal et le ZIP
+    des recommandés électroniques, inscrits au registre des envois."""
+    if corps.consultation_pieces is not None:
+        a = ag_de(copro, ag_id)
+        a["consultation_pieces"] = corps.consultation_pieces.strip() or None
+        assemblee.sauver_ag(DOSSIER_DATA, copro, a)
+    return preparer_convocations(copro, ag_id, au)
 
 
 # --------------------------------------------------------------------------- #

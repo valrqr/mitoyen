@@ -38,6 +38,26 @@
         {% if rappel %}<b>{{ rappel.rappel }}</b><small>{{ rappel.envois|length }} mail{{ "s" if rappel.envois|length > 1 }} part{{ "ent" if rappel.envois|length > 1 else "" }} aujourd'hui</small>
         {% else %}<small>Automatiques 7 jours avant et la veille.</small>{% endif %}</div>
     </div>
+    <h3 id="convocations">Convocations</h3>
+    <form method="post" action="/app/{{ copro }}/ag/{{ a.id }}/convocations" class="formulaire" style="padding:.8rem;gap:.6rem">
+      <p class="discret" style="margin:0">Une convocation complète par copropriétaire : la lettre avec l'ordre du jour,
+        ses documents personnels et les pièces à joindre (annexes comptables, plan de travaux, devis visés par les
+        résolutions), triées entre courrier recommandé et recommandé électronique.</p>
+      {% if comptes_a_approuver %}<label>Consultation des justificatifs des charges
+        <input type="text" name="consultation_pieces" maxlength="200" value="{{ a.consultation_pieces or '' }}"
+               placeholder="Ex. chez le syndic, les 1er et 2 juin de 18 h à 20 h"></label>{% endif %}
+      <button type="submit">{{ "Refaire les convocations" if conv else "Préparer toutes les convocations" }}</button>
+    </form>
+    {% if conv %}
+    <div style="display:grid;gap:.5rem;margin-top:.6rem">
+      <a class="bouton" href="/app/{{ copro }}/ag/{{ a.id }}/convocations/tout">Tout télécharger ({{ conv.nb }} convocations, ZIP)</a>
+      {% if conv.lot %}<a class="bouton secondaire" href="/app/{{ copro }}/ag/{{ a.id }}/convocations/lot" target="_blank">Lot postal à imprimer</a>{% endif %}
+      {% if conv.electronique %}<a class="bouton secondaire" href="/app/{{ copro }}/ag/{{ a.id }}/convocations/electronique">Recommandés électroniques (ZIP)</a>{% endif %}
+      <p class="discret" style="margin:0">Un simple mail ne vaut pas convocation : passez par un service de lettre
+        recommandée électronique pour ceux qui l'ont accepté.</p>
+    </div>
+    {% endif %}
+
     <h3>Documents</h3>
     <div style="display:grid;gap:.5rem">
       {% for libelle, chemin in liens_ag_extensions %}<a class="bouton" href="/app/{{ copro }}/ag/{{ a.id }}{{ chemin }}">{{ libelle }}</a>{% endfor %}
@@ -46,7 +66,7 @@
       {% if a.depouillement %}<a class="bouton" href="/copros/{{ copro }}/ag/{{ a.id }}/pv.pdf" target="_blank">Procès-verbal</a>{% endif %}
       <form method="get" target="_blank" class="formulaire documents-copro" style="padding:.8rem"
             onsubmit="var b=event.submitter;this.action='/copros/{{ copro }}/ag/{{ a.id }}/'+b.dataset.chemin.replace('ID',this.cid.value)">
-        <label>Documents de
+        <label>Un document pour
           <select name="cid">{% for c in coproprietaires %}<option value="{{ c.id }}">{{ c.nom }}</option>{% endfor %}</select></label>
         <button type="submit" class="secondaire" data-chemin="en-bref/ID">{% if a.depouillement %}Ce qu'a décidé l'AG, en bref{% else %}L'AG en bref{% endif %}</button>
         <button type="submit" class="secondaire" data-chemin="formulaires/ID">Formulaire de vote par correspondance</button>

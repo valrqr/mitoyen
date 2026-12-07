@@ -526,8 +526,48 @@ def ag_detail(request: Request, copro: str, ag_id: str):
         c = A.quote_part.cout(fiche, r)
         if c:
             couts[r["num"]] = {"total": sum((m for m, _ in c["composantes"]), Decimal(0)), **c}
+    dossier = A.dossier_convocations(copro, ag_id)
+    conv = None
+    if (dossier / f"convocations_{ag_id}.zip").is_file():
+        conv = {"lot": (dossier / "courrier" / "lot_postal.pdf").is_file(),
+                "electronique": (dossier / "recommande_electronique.zip").is_file(),
+                "nb": len(list((dossier / "par_coproprietaire").glob("*.pdf")))}
     return page(request, "ag_detail.html", copro, onglet="ag", a=a, cal=cal, rappel=rap, couts=couts,
-                coproprietaires=sorted(fiche["coproprietaires"], key=lambda c: c["nom"]))
+                coproprietaires=sorted(fiche["coproprietaires"], key=lambda c: c["nom"]), conv=conv,
+                comptes_a_approuver=any(A.convocation.approuve_les_comptes(r) for r in a["resolutions"]))
+
+
+@routeur.post("/{copro}/ag/{ag_id}/convocations")
+def ag_preparer_convocations(request: Request, copro: str, ag_id: str, consultation_pieces: str = Form("")):
+    exiger(request, copro)
+    try:
+        res = A.api_preparer_convocations(A.PreparationConvocations(consultation_pieces=consultation_pieces[:200]),
+                                          copro, ag_id, aujourdhui(request))
+    except (HTTPException, ValueError) as e:
+        return retour(f"/app/{copro}/ag/{ag_id}", f"Convocations non préparées : {getattr(e, 'detail', e)}", request)
+    msg = (f"{res['nb_convocations']} convocations prêtes, avec {len(res['documents_communs'])} document"
+           f"{'s' if len(res['documents_communs']) > 1 else ''} joint{'s' if len(res['documents_communs']) > 1 else ''} "
+           "à toutes. Elles sont inscrites au registre des envois.")
+    if res["manquants"]:
+        msg += " À compléter : " + " ".join(res["manquants"])
+    return retour(f"/app/{copro}/ag/{ag_id}#convocations", msg, request)
+
+
+FICHIERS_CONVOCATIONS = {"tout": "convocations_{ag}.zip", "lot": "courrier/lot_postal.pdf",
+                         "electronique": "recommande_electronique.zip"}
+
+
+@routeur.get("/{copro}/ag/{ag_id}/convocations/{quoi}")
+def ag_telecharger_convocations(request: Request, copro: str, ag_id: str, quoi: str):
+    exiger(request, copro)
+    A.ag_de(copro, ag_id)
+    if quoi not in FICHIERS_CONVOCATIONS:
+        raise HTTPException(404)
+    chemin = A.dossier_convocations(copro, ag_id) / FICHIERS_CONVOCATIONS[quoi].format(ag=ag_id)
+    if not chemin.is_file():
+        raise HTTPException(404, "Les convocations n'ont pas encore été préparées")
+    return FileResponse(chemin, filename=chemin.name, headers={"Cache-Control": "no-store"},
+                        media_type="application/pdf" if chemin.suffix == ".pdf" else "application/zip")
 
 
 # --------------------------------------------------------------------------- #
@@ -1127,7 +1167,9 @@ def signalements_page(request: Request, copro: str, tous: int = 0):
 @routeur.get("/{copro}/signalements/affiche.pdf")
 def signalements_affiche(request: Request, copro: str):
     exiger(request, copro)
-    pdf = A.signalements.affiche(A.fiche_de(copro), A.lien_signalement(copro))
+    # Au moins un meublé de tourisme déclaré : l'affiche est aussi en anglais, pour les voyageurs
+    meubles = A.meubles_tourisme.actives(A.meubles_tourisme.charger(A.DOSSIER_DATA, copro), aujourdhui(request))
+    pdf = A.signalements.affiche(A.fiche_de(copro), A.lien_signalement(copro), anglais=bool(meubles))
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="affiche_signalements_{copro}.pdf"',
                              "Cache-Control": "no-store"})

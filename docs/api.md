@@ -57,6 +57,8 @@ L'interface web du syndic est servie sous `/app` (voir [interface.md](interface.
 | GET | `/copros/{copro}/ag/ordre-du-jour-type` | Résolutions habituelles d'une AG annuelle, avec les majorités usuelles, plus les résolutions qu'imposent les obligations de l'immeuble encore à faire (champ `obligation`) |
 | POST | `/copros/{copro}/ag` | Prépare une AG : date, lieu, ordre du jour (et une résolution par devis d'un dossier) |
 | GET | `/copros/{copro}/ag/{ag}` | AG, calendrier légal et feuille de présence |
+| POST | `/copros/{copro}/ag/{ag}/convocations?au=` | Toutes les convocations d'un coup (corps facultatif : `consultation_pieces`, lieu, jours et heures de consultation des justificatifs). Un PDF par copropriétaire : lettre et ordre du jour, « L'AG en bref », sa part, son formulaire de vote, puis les pièces jointes d'après l'ordre du jour (annexes comptables si les comptes sont approuvés, projet de plan de travaux s'il est présenté, devis visé par chaque résolution de travaux). Lot postal pour les copropriétaires au courrier, ZIP pour le recommandé électronique, inscription au registre des envois (statut « préparé », remplacé si l'on refait). `manquants` liste ce qui n'a pas pu être joint (devis sans PDF, par exemple) |
+| GET | `/copros/{copro}/ag/{ag}/convocations` | Contrôle des convocations : notifiée à temps, en attente, tardive ou manquante, pour chaque copropriétaire |
 | GET | `/copros/{copro}/ag/{ag}/formulaires/{id}` | Formulaire de vote par correspondance pré-rempli d'un copropriétaire |
 | PUT | `/copros/{copro}/ag/{ag}/correspondance/{id}` | Enregistre un formulaire reçu (refusé après le délai de 3 jours francs) |
 | PUT | `/copros/{copro}/ag/{ag}/presences` | Présents, visio et mandats, avec les contrôles de l'article 22 |
