@@ -1235,7 +1235,7 @@ def test_interface_connexion_obligatoire():
 def test_interface_pages_et_actions():
     n = _navigateur()
     n.post("/app/connexion", data={"mot_de_passe": os.environ["MOTEUR_TOKEN"]})
-    for page in ("", "/impayes", "/appels", "/ag", "/travaux", "/plan", "/signalements", "/coproprietaires", "/documents"):
+    for page in ("", "/impayes", "/appels", "/ag", "/travaux", "/plan", "/signalements", "/coproprietaires", "/documents", "/agenda", "?mois=2027-06"):
         r = n.get(f"/app/mimosas{page}", params={"au": "2027-05-20"})
         assert r.status_code == 200, page
         assert 'aria-current="page"' in r.text
@@ -2018,3 +2018,32 @@ def test_convocations_completes_avec_devis_joints():
     c.post(f"{AG}/{a['id']}/convocations", headers=H, params={"au": "2027-10-02"}, json={})
     envois = [e for l in c.get(f"{AG}/{a['id']}/convocations", headers=H).json()["lignes"] for e in l["envois"]]
     assert len(envois) == 14
+
+
+def test_calendrier_du_tableau_de_bord_et_abonnement_ics():
+    """Grille du mois sur le tableau de bord ; abonnement .ics par lien secret, coupé par défaut."""
+    import sys as _s
+    _s.path.insert(0, str(Path(__file__).resolve().parent.parent / "core"))
+    import agenda
+    from datetime import date as _d
+    from moteur import api as A
+    ev = A.evenements_agenda("mimosas", _d(2027, 2, 15))
+    assert ev == sorted(ev, key=lambda e: (e["date"], e["type"] != "ag"))
+    assert any(e["type"] == "appel" for e in ev)
+    m = agenda.mois(2027, 2, ev, _d(2027, 2, 15))
+    assert m["titre"] == "février 2027" and m["precedent"] == "2027-01" and m["suivant"] == "2027-03"
+    assert all(len(s) == 7 for s in m["semaines"]) and m["semaines"][0][0]["date"].weekday() == 0
+    # Abonnement : 404 tant que le lien n'est pas créé, puis un iCalendar valide, puis 404 une fois coupé
+    assert c.get("/agenda/mimosas/AAAAAAAAAAAAAAAAAAAAAA.ics").status_code == 404
+    r = agenda.partager(A.DOSSIER_DATA, "mimosas", True)
+    ics = c.get(f"/agenda/mimosas/{r['jeton']}.ics")
+    assert ics.status_code == 200 and ics.headers["content-type"].startswith("text/calendar")
+    texte = ics.text
+    assert texte.startswith("BEGIN:VCALENDAR") and "X-WR-CALNAME:" in texte and texte.count("BEGIN:VEVENT") >= 1
+    assert all(len(l.encode()) <= 75 for l in texte.split("\r\n"))
+    uids = [l for l in texte.split("\r\n") if l.startswith("UID:")]
+    assert len(uids) == len(set(uids))
+    ics2 = c.get(f"/agenda/mimosas/{r['jeton']}.ics").text
+    assert [l for l in ics2.split("\r\n") if l.startswith("UID:")] == uids      # stables d'une lecture à l'autre
+    agenda.partager(A.DOSSIER_DATA, "mimosas", False)
+    assert c.get(f"/agenda/mimosas/{r['jeton']}.ics").status_code == 404

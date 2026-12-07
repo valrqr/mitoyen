@@ -14,6 +14,12 @@ L'interface web du syndic est servie sous `/app` (voir [interface.md](interface.
 | GET | `/copros/{copro}/echeancier?au=&horizon=` | Échéances d'une copro : contrats, diagnostics, AG, mandat, avec niveau d'urgence |
 | GET | `/echeancier?au=&horizon=` | Échéances de toutes les copros (workflow hebdomadaire) |
 
+## Calendrier
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/agenda/{copro}/{jeton}.ics` | Calendrier de la copropriété au format iCalendar, pour un abonnement depuis un agenda personnel (sans clé d'API : le lien secret vaut accès ; 404 si le lien est coupé). Assemblées, limites de convocation, appels de fonds, échéances datées, des 90 derniers jours aux 400 prochains |
+
 ## Appels de fonds
 
 | Méthode | Route | Rôle |

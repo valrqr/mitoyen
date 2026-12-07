@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block contenu %}
+<p><a href="/app/{{ copro }}">{{ icone("arrow_back") }} Tableau de bord</a></p>
+<h1>Le calendrier de la copropriété</h1>
+<p class="chapeau">Assemblées, convocations, appels de fonds, contrats, diagnostics et obligations : tout ce qui tombe à une date, sur les douze prochains mois.</p>
+
+<h2 id="abonnement">Dans mon agenda</h2>
+{% if lien %}
+<p>Ajoutez ce lien une fois à votre agenda : il se met à jour tout seul, deux fois par jour, quand une échéance change dans Mitoyen.</p>
+<p><code class="lien-public">{{ lien }}</code></p>
+<table class="table aide-agenda">
+  <tbody>
+    <tr><th scope="row">Agenda Google</th><td>« Autres agendas », +, « À partir de l'URL », coller le lien.</td></tr>
+    <tr><th scope="row">Calendrier (Apple)</th><td>Menu Fichier, « Nouvel abonnement à un calendrier », coller le lien.</td></tr>
+    <tr><th scope="row">Thunderbird, Outlook</th><td>Nouvel agenda « sur le réseau » ou « depuis Internet », coller le lien.</td></tr>
+  </tbody>
+</table>
+<p class="discret">Toute personne qui a ce lien voit les dates et les intitulés des échéances de la copropriété, et rien d'autre. Ne le partagez pas ; en cas de doute, créez-en un nouveau.</p>
+<div class="actions-vente">
+  <form method="post" action="/app/{{ copro }}/agenda/partage"><input type="hidden" name="action" value="renouveler"><button type="submit" class="secondaire">Créer un nouveau lien</button></form>
+  <form method="post" action="/app/{{ copro }}/agenda/partage"><input type="hidden" name="action" value="couper"><button type="submit" class="secondaire">Couper le lien</button></form>
+</div>
+{% else %}
+<p>Abonnez votre agenda personnel (Google, Apple, Thunderbird, Outlook) au calendrier de la copropriété : les échéances y apparaissent et se mettent à jour toutes seules, avec un rappel la veille des plus importantes.</p>
+<form method="post" action="/app/{{ copro }}/agenda/partage"><input type="hidden" name="action" value="activer"><button type="submit">Créer mon lien d'abonnement</button></form>
+{% endif %}
+
+<h2>Les douze prochains mois</h2>
+{% if evenements %}
+<table class="table">
+  <tbody>
+  {% for e in evenements %}
+  <tr><td class="nombre" style="width:9rem"><strong>{{ e.date|date_fr }}</strong>{% if e.heure %}<br><span class="discret">{{ e.heure }}</span>{% endif %}</td>
+    <td>{% if e.niveau == "urgent" %}<span class="niveau">Urgent</span> {% endif %}<strong>{{ e.titre }}</strong>
+      {% if e.detail %}<br><span class="discret">{{ e.detail }}</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="vide">Aucune date dans les douze prochains mois.</div>
+{% endif %}
+{% endblock %}

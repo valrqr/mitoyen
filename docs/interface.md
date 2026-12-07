@@ -68,6 +68,12 @@ La rubrique « Obligations » liste ce que la loi impose à la copropriété, d�
 - Quand une obligation demande un vote (DPE collectif, projet de plan pluriannuel de travaux, individualisation des frais de chauffage), la page montre le projet de résolution et sa majorité ; il est ajouté à l'ordre du jour type proposé à la création d'une AG, avec le prestataire et le montant à compléter d'après les devis.
 - Le bulletin de santé compte les obligations à jour (« 6 sur 11 à jour ») et détaille celles en retard, à faire ou à vérifier.
 
+## Calendrier
+
+Le tableau de bord montre le mois en cours sous les chiffres clés : un point sous chaque jour qui porte une date (orange quand elle est urgente, à une semaine ou moins), la liste des dates du mois, et des flèches pour passer au mois précédent ou suivant. Les dates viennent d'un seul endroit : assemblées et dernier jour pour notifier les convocations, appels de fonds de l'exercice, contrats, diagnostics, obligations et lignes du plan de travaux.
+
+« Ajouter à mon agenda » ouvre la page `/app/<copro>/agenda` : les douze prochains mois, et un lien d'abonnement à coller une fois dans son agenda personnel (Google, Apple, Thunderbird, Outlook). L'agenda se met à jour tout seul, avec un rappel la veille des dates importantes. Le lien est désactivé par défaut ; il se coupe ou se renouvelle comme les autres liens publics (`data/<copro>/agenda.json`). Le récapitulatif par mail du lundi reste celui du workflow `echeancier_hebdo.json`.
+
 ## Convocations
 
 Sur la page d'une AG, « Préparer toutes les convocations » produit d'un coup, pour chaque copropriétaire, un PDF complet : la lettre de convocation (date, lieu, ordre du jour avec les projets de résolution et leur majorité, comment voter sans venir, où consulter les justificatifs), « L'AG en bref », ce que chaque résolution lui coûterait, son formulaire de vote par correspondance, puis les pièces que l'ordre du jour impose de joindre (décret du 17 mars 1967, art. 11) : annexes comptables si l'AG approuve les comptes, projet de plan de travaux s'il est présenté, et **le devis visé par chaque résolution de travaux, joint automatiquement**. La lettre renvoie au numéro de chaque pièce.

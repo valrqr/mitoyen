@@ -82,6 +82,7 @@ Routes :
     POST /copros/{copro}/transmission                       dossier de transfert vers un autre syndic (ZIP, art. 18-2)
     GET  /vote/{copro}/{id}/{s}/{jeton}                     page de vote d'un copropriétaire (sans clé d'API)
     GET  /signaler/{copro}/{jeton}                          signaler un problème (lien du QR code du hall, sans clé)
+    GET  /agenda/{copro}/{jeton}.ics                        calendrier de la copro, abonnement depuis un agenda (sans clé)
 
 Sécurité : chaque requête doit porter l'en-tête  X-API-Key: <MOTEUR_TOKEN>.
 Lancement local : uvicorn moteur.api:app --reload   (depuis la racine du projet)
@@ -95,7 +96,7 @@ import os
 import re
 import secrets
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -114,6 +115,7 @@ from fiche_copro import HORIZON_ALERTES_JOURS, alertes_echeancier, charger_fiche
 import ag as assemblee  # noqa: E402
 import papier  # noqa: E402
 import convocation  # noqa: E402
+import agenda  # noqa: E402
 import plan_travaux  # noqa: E402
 import vente  # noqa: E402
 import banque  # noqa: E402
@@ -1521,6 +1523,46 @@ def creer_transmission(corps: CorpsTransmission, copro: str = Copro) -> FileResp
 # Signalements des copropriétaires (lien secret de la copropriété, sans clé d'API)
 # --------------------------------------------------------------------------- #
 MAX_SIGNALEMENTS_PAR_JOUR = 30
+
+
+# --- Calendrier de la copropriété : vue mois et abonnement iCalendar -------------------------- #
+def evenements_agenda(copro: str, jour: date, horizon: int = 400) -> list[dict]:
+    """Assemblées à venir, limites de convocation, appels de fonds de l'exercice, échéances datées."""
+    fiche = fiche_de(copro)
+    alertes = rapport_echeancier(copro, fiche, jour, horizon)["alertes"]
+    ags = [ag_de(copro, a["id"]) for a in assemblee.lister_ag(DOSSIER_DATA, copro) if not a.get("depouillee")]
+    cals = {}
+    for a in ags:
+        try:
+            cals[a["id"]] = assemblee.calendrier(fiche, a, jour)
+        except Exception:                       # une AG mal formée ne prive pas du reste du calendrier
+            pass
+    ex = fiche["budget_previsionnel"]["exercice"]
+    appels = []
+    for t, mmjj in enumerate(fiche["appels_de_fonds"]["dates_exigibilite"], 1):
+        mm, jj = (int(x) for x in mmjj.split("-"))
+        f = dossier_appel(DOSSIER_SORTIE, copro, ex, t) / "envoi.json"
+        statut = json.loads(f.read_text(encoding="utf-8")).get("statut") if f.is_file() else None
+        appels.append({"trimestre": t, "date": date(ex, mm, jj), "statut": statut})
+    return agenda.evenements(alertes, ags, appels, cals, jour)
+
+
+def lien_agenda(copro: str) -> str | None:
+    r = agenda.reglages(DOSSIER_DATA, copro)
+    return f"{URL_PUBLIQUE}/agenda/{copro}/{r['jeton']}.ics" if r.get("actif") and r.get("jeton") else None
+
+
+@app.get("/agenda/{copro}/{jeton}.ics", include_in_schema=False)
+def agenda_abonnement(copro: str = Copro, jeton: str = Jeton) -> Response:
+    """Abonnement au calendrier depuis un agenda personnel : le lien secret vaut accès en lecture."""
+    if copro not in lister_copros() or not agenda.jeton_valide(DOSSIER_DATA, copro, jeton):
+        raise HTTPException(404, "Lien inconnu ou coupé")
+    jour = date.today()
+    ev = [e for e in evenements_agenda(copro, jour) if e["date"] >= jour - timedelta(days=90)]
+    ics = agenda.generer_ics(fiche_de(copro)["copropriete"]["nom"], copro, ev)
+    return Response(ics, media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": f'inline; filename="mitoyen-{copro}.ics"',
+                             "Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
 
 def lien_signalement(copro: str) -> str:

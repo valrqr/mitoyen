@@ -91,6 +91,30 @@ p.discret { max-width: 52rem; }
 .a-faire .quand { color: var(--gris); font-size: .9rem; white-space: nowrap; }
 .a-faire .detail { grid-column: 1 / -1; color: var(--gris); font-size: .93rem; }
 .niveau { font-size: .85rem; color: var(--orange); font-weight: 600; }
+/* Tableau de bord : calendrier du mois, sous les chiffres clés */
+.colonne-droite { display: grid; gap: 1.4rem; align-content: start; }
+.calendrier { background: var(--papier); border: 1px solid var(--filet); border-radius: var(--rayon); padding: 1rem 1rem 1.1rem; }
+.cal-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
+.cal-tete h2 { font-size: 1.05rem; margin: 0; }
+.cal-tete a { color: var(--encre); display: inline-flex; padding: .2rem; border-radius: var(--rayon); }
+.cal-tete a:hover { background: var(--pierre); }
+.cal-grille { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .88rem; text-align: center; }
+.cal-grille th { color: var(--gris); font-weight: 500; padding: .2rem 0; }
+.cal-grille td { padding: .32rem 0; position: relative; color: var(--encre); }
+.cal-grille td.hors-mois { color: var(--filet); }
+.cal-grille td.aujourdhui { font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--encre); border-radius: 50%; }
+.cal-grille td.avec::after { content: ""; position: absolute; left: 50%; bottom: .05rem; width: .32rem; height: .32rem;
+  margin-left: -.16rem; border-radius: 50%; background: var(--encre); }
+.cal-grille td.urgent::after { background: var(--orange); }
+.cal-grille td.hors-mois::after { display: none; }
+.cal-liste { list-style: none; margin: .8rem 0 0; padding: .7rem 0 0; border-top: 1px solid var(--filet); display: grid; gap: .45rem; font-size: .88rem; }
+.cal-liste li { display: grid; grid-template-columns: 1.6rem 1fr; gap: .4rem; line-height: 1.35; }
+.cal-liste b { text-align: right; }
+.cal-liste li.urgent b { color: var(--orange); }
+.calendrier .discret { margin: .6rem 0 0; font-size: .85rem; }
+.cal-pied { margin: .8rem 0 0; font-size: .88rem; }
+.cal-pied a { display: inline-flex; gap: .35rem; align-items: center; }
+.aide-agenda th { width: 11rem; text-align: left; }
 .vide { background: var(--papier); border: 1px dashed var(--filet); border-radius: var(--rayon); padding: 1.4rem; }
 
 .chiffres { display: grid; gap: 1.3rem; background: var(--papier); border-top: 3px solid var(--encre); padding: 1.2rem 1.2rem 1.4rem; }

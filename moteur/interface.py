@@ -240,10 +240,16 @@ def _prochaine_ag(copro, jour):
     return futures[0] if futures else None
 
 
+def _mois_demande(texte: str | None, jour: date) -> tuple[int, int]:
+    m = re.fullmatch(r"(20\d\d)-(0[1-9]|1[0-2])", texte or "")
+    return (int(m.group(1)), int(m.group(2))) if m else (jour.year, jour.month)
+
+
 @routeur.get("/{copro}", response_class=HTMLResponse)
-def tableau_de_bord(request: Request, copro: str):
+def tableau_de_bord(request: Request, copro: str, mois: str | None = None):
     exiger(request, copro)
     jour = aujourdhui(request)
+    calendrier_mois = A.agenda.mois(*_mois_demande(mois, jour), A.evenements_agenda(copro, jour), jour)
     fiche = A.fiche_de(copro)
     ech = A.rapport_echeancier(copro, fiche, jour, 120)
     imp = _etat_impayes(fiche, copro, jour)
@@ -300,7 +306,28 @@ def tableau_de_bord(request: Request, copro: str):
     a_faire.sort(key=lambda x: ordre.get(x["niveau"], 2))
     solde_ft = (fiche["fonds_travaux"].get("solde") or {}).get("montant")
     return page(request, "tableau.html", copro, a_faire=a_faire[:10], reste=max(0, len(a_faire) - 10), imp=imp,
-                ag=ag, solde_ft=solde_ft, appels=_appels(fiche, copro))
+                ag=ag, solde_ft=solde_ft, appels=_appels(fiche, copro), cal=calendrier_mois)
+
+
+@routeur.get("/{copro}/agenda", response_class=HTMLResponse)
+def agenda_page(request: Request, copro: str):
+    exiger(request, copro)
+    jour = aujourdhui(request)
+    ev = [e for e in A.evenements_agenda(copro, jour) if jour <= e["date"] <= jour + timedelta(days=365)]
+    return page(request, "agenda.html", copro, onglet="tableau", evenements=ev, lien=A.lien_agenda(copro))
+
+
+@routeur.post("/{copro}/agenda/partage")
+def agenda_partage(request: Request, copro: str, action: str = Form(...)):
+    exiger(request, copro)
+    if action not in ("activer", "couper", "renouveler"):
+        raise HTTPException(400)
+    A.agenda.partager(A.DOSSIER_DATA, copro, action != "couper", renouveler=action == "renouveler")
+    return retour(f"/app/{copro}/agenda#abonnement",
+                  {"activer": "Lien d'abonnement créé : ajoutez-le à votre agenda.",
+                   "couper": "Lien d'abonnement coupé : les agendas abonnés ne se mettent plus à jour.",
+                   "renouveler": "Nouveau lien créé : l'ancien ne fonctionne plus, abonnez-vous avec le nouveau."}[action],
+                  request)
 
 
 # --------------------------------------------------------------------------- #

@@ -22,6 +22,7 @@
     <div class="vide">Aucune échéance dans les quatre prochains mois. Profitez-en pour importer le dernier relevé bancaire.</div>
     {% endif %}
   </section>
+  <div class="colonne-droite">
   <aside class="chiffres" aria-label="Chiffres clés">
     <div class="chiffre{{ ' neutre' if not imp or not imp.total_impayes|float }}"><span>Impayés</span>
       {% if imp %}<b>{{ imp.total_impayes|euros_rond }}</b>
@@ -35,5 +36,36 @@
     {% if solde_ft %}<div class="chiffre"><span>Fonds de travaux</span><b>{{ solde_ft|euros_rond }}</b>
       <small>de côté pour les travaux à venir</small></div>{% endif %}
   </aside>
+
+  <section class="calendrier" aria-label="Calendrier" id="calendrier">
+    <div class="cal-tete">
+      <a href="?mois={{ cal.precedent }}#calendrier" aria-label="Mois précédent">{{ icone("arrow_back") }}</a>
+      <h2>{{ cal.titre|capitalize }}</h2>
+      <a href="?mois={{ cal.suivant }}#calendrier" aria-label="Mois suivant">{{ icone("arrow_forward") }}</a>
+    </div>
+    <table class="cal-grille">
+      <thead><tr>{% for j in ["L", "M", "M", "J", "V", "S", "D"] %}<th scope="col">{{ j }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for semaine in cal.semaines %}<tr>
+        {% for c in semaine %}
+        {% set urgent = c.evenements|selectattr("niveau", "equalto", "urgent")|list %}
+        <td class="{{ 'hors-mois' if not c.du_mois }}{{ ' aujourdhui' if c.aujourdhui }}{{ ' avec' if c.evenements }}{{ ' urgent' if urgent }}"
+            {% if c.evenements %}title="{% for e in c.evenements %}{{ e.titre }}{% if not loop.last %} · {% endif %}{% endfor %}"{% endif %}>
+          {{ c.date.day }}</td>
+        {% endfor %}
+      </tr>{% endfor %}
+      </tbody>
+    </table>
+    {% if cal.evenements %}
+    <ul class="cal-liste">
+      {% for e in cal.evenements[:6] %}
+      <li class="{{ e.niveau }}"><b>{{ e.date.day }}</b><span>{{ e.titre }}</span></li>
+      {% endfor %}
+    </ul>
+    {% if cal.evenements|length > 6 %}<p class="discret">Et {{ cal.evenements|length - 6 }} autre{{ "s" if cal.evenements|length > 7 }} ce mois-ci.</p>{% endif %}
+    {% else %}<p class="discret">Rien de prévu ce mois-ci.</p>{% endif %}
+    <p class="cal-pied"><a href="/app/{{ copro }}/agenda">{{ icone("date_range") }} Ajouter à mon agenda</a></p>
+  </section>
+  </div>
 </div>
 {% endblock %}
