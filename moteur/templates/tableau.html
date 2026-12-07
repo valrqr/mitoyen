@@ -5,9 +5,10 @@
 <div class="colonnes">
   <section aria-label="À faire">
     {% if a_faire %}
-    <ul class="a-faire">
+    <ul class="a-faire avec-fleches">
       {% for t in a_faire %}
       <li>
+        {% if t.niveau == "urgent" %}{{ icone("arrow_forward", "fleche-urgent") }}{% endif %}
         {% if t.lien %}<a href="{{ t.lien }}" class="{{ t.niveau }}">{% else %}<div class="{{ t.niveau }}">{% endif %}
           <strong>{{ t.texte }}</strong>
           <span class="quand">{% if t.niveau == "urgent" %}<span class="niveau">Urgent</span>{% elif t.date %}{{ t.date|date_fr }}{% endif %}</span>

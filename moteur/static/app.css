@@ -80,6 +80,10 @@ p.discret { max-width: 52rem; }
   background: var(--papier); border: 1px solid var(--filet); border-left: 5px solid var(--filet);
   border-radius: var(--rayon); padding: .9rem 1.1rem;
 }
+/* Tableau de bord : une flèche orange à gauche de chaque tâche urgente ; les autres restent alignées */
+.avec-fleches li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .5rem; align-items: center; }
+.avec-fleches li > a, .avec-fleches li > div { grid-column: 2; }
+.avec-fleches .fleche-urgent { grid-column: 1; grid-row: 1; width: 2rem; height: 2rem; color: var(--orange); vertical-align: 0; }
 .a-faire li > a:hover { border-color: var(--encre); }
 .a-faire .urgent { border-left-color: var(--orange) !important; }
 .a-faire .important { border-left-color: var(--encre) !important; }
