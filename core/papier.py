@@ -367,7 +367,7 @@ def contenu_affiche(fiche: dict, racine: Path, copro: str, jour: date) -> dict:
     chantiers, sondages = [], []
     for d in travaux.lister_dossiers(racine, copro):
         dossier = travaux.charger_dossier(travaux.dossier_dir(racine, copro, d["id"]))
-        etat = f"{d['nb_devis']} devis reçu(s)" if d["nb_devis"] else "devis demandés"
+        etat = (f"{d['nb_devis']} devis reçu{'s' if d['nb_devis'] > 1 else ''}" if d["nb_devis"] else "devis demandés")
         for s in dossier.get("sondages", []):
             clos = datetime.fromisoformat(s["clos_le"])
             if clos > datetime.combine(jour, datetime.min.time()) and not s.get("cloture_anticipee"):
@@ -411,35 +411,44 @@ def _generer_affiche_a4(fiche: dict, racine: Path, copro: str, chemin: Path, jou
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-    from avis_appel import ACCENT, ENCRE, FOND, GRIS, tampon, CanevasNumerote
+    from avis_appel import ACCENT, ENCRE, FOND, GRIS, tampon, CanevasNumerote, polices
 
     jour = jour or date.today()
     c = contenu_affiche(fiche, racine, copro, jour)
-    T = ParagraphStyle("t", fontName="Helvetica-Bold", fontSize=30, leading=35, textColor=ENCRE)
-    ST = ParagraphStyle("st", fontName="Helvetica", fontSize=16, leading=20, textColor=GRIS)
-    H = ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=19, leading=24, textColor=ACCENT, spaceBefore=4)
-    P = ParagraphStyle("p", fontName="Helvetica", fontSize=15, leading=20, textColor=ENCRE)
-    PP = ParagraphStyle("pp", fontName="Helvetica", fontSize=11, leading=14, textColor=GRIS)
+    # Atkinson Hyperlegible, comme l'affiche des signalements. Tailles d'un avis A4 lu à un mètre ;
+    # l'A3 les agrandit de 41 % pour une lecture de plus loin.
+    normale, grasse = polices(True)
+    T = ParagraphStyle("t", fontName=grasse, fontSize=24, leading=29, textColor=ENCRE)
+    ST = ParagraphStyle("st", fontName=normale, fontSize=13, leading=17, textColor=GRIS)
+    H = ParagraphStyle("h", fontName=grasse, fontSize=15, leading=19, textColor=ENCRE)
+    P = ParagraphStyle("p", fontName=normale, fontSize=12.5, leading=17, textColor=ENCRE, spaceBefore=2)
+    PUCE = ParagraphStyle("puce", parent=P, leftIndent=11, bulletIndent=0, spaceBefore=1)
+    PP = ParagraphStyle("pp", fontName=normale, fontSize=9.5, leading=12.5, textColor=GRIS)
 
     def section(titre, lignes):
-        corps = [Paragraph(titre, H), Spacer(1, 2 * mm)] + [Paragraph(l, P) for l in lignes]
+        corps = [Paragraph(titre, H), Spacer(1, 1.5 * mm)]
+        for l in lignes:
+            corps.append(Paragraph(l[2:], PUCE, bulletText="•") if l.startswith("• ") else Paragraph(l, P))
         t = Table([[corps]], colWidths=[174 * mm])
-        t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), FOND), ("LINEBEFORE", (0, 0), (0, -1), 4, ACCENT),
-                               ("LEFTPADDING", (0, 0), (-1, -1), 12), ("TOPPADDING", (0, 0), (-1, -1), 8),
-                               ("BOTTOMPADDING", (0, 0), (-1, -1), 10)]))
-        return [t, Spacer(1, 5 * mm)]
+        t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), FOND), ("LINEBEFORE", (0, 0), (0, -1), 3, ACCENT),
+                               ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                               ("TOPPADDING", (0, 0), (-1, -1), 9), ("BOTTOMPADDING", (0, 0), (-1, -1), 11)]))
+        return [t, Spacer(1, 4.5 * mm)]
 
     doc = SimpleDocTemplate(str(chemin), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=20 * mm, bottomMargin=18 * mm, title=f"Affiche du hall – {c['mois']}")
     h = [Paragraph(f"La vie de la {fiche['copropriete']['nom']}", T),
-         Paragraph(f"{c['mois'].capitalize()} · à lire dans le hall", ST), Spacer(1, 7 * mm)]
+         Paragraph(f"{c['mois'].capitalize()} · à lire dans le hall", ST), Spacer(1, 6 * mm)]
     a = c["prochaine_ag"]
     if a:
         from avis_appel import fort
         lignes = [f"{fort(f"{a['date'].day} {MOIS[a['date'].month - 1]} {a['date'].year} à {a['heure']}")} — {a['lieu']}",
-                  "Au programme : " + " · ".join(a["points"][:MAX_POINTS_AG])
-                  + (f" et {len(a['points']) - MAX_POINTS_AG} autre(s) point(s)" if len(a["points"]) > MAX_POINTS_AG else ""),
-                  "Vous recevrez votre convocation et le formulaire pour voter par correspondance."]
+                  "Au programme :"]
+        lignes += [f"• {p}" for p in a["points"][:MAX_POINTS_AG]]
+        if len(a["points"]) > MAX_POINTS_AG:
+            reste = len(a["points"]) - MAX_POINTS_AG
+            lignes.append(f"• et {reste} autre{'s' if reste > 1 else ''} point{'s' if reste > 1 else ''}")
+        lignes.append("Vous recevrez votre convocation et le formulaire pour voter par correspondance.")
         h += section("Prochaine assemblée générale", lignes)
     elif c["limite_ag"]:
         h += section("Assemblée générale", [f"L'assemblée générale annuelle doit se tenir avant le "

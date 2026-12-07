@@ -14,7 +14,7 @@
 <p>{{ sim.en_bref }}</p>
 
 <h2>Simuler le financement</h2>
-<form class="formulaire ligne" hx-get="/app/{{ copro }}/plan/simulation" hx-target="#simulation" hx-trigger="change, submit"
+<form class="formulaire ligne pleine" hx-get="/app/{{ copro }}/plan/simulation" hx-target="#simulation" hx-trigger="change, submit"
       hx-sync="this:replace" style="margin:0 0 1rem;align-items:end" onsubmit="return false">
   <label>Cotisation annuelle au fonds de travaux, en euros
     <input type="text" name="cotisation" value="{{ cotisation|int }}" inputmode="decimal" size="8"></label>

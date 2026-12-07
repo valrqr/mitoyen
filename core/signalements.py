@@ -289,14 +289,14 @@ def affiche(fiche: dict, url: str, chemin: Path | None = None) -> bytes:
     x = 22 * mm
     y = haut - 30 * mm
     c.setFillColorRGB(0.11, 0.1, 0.09)
-    c.setFont(grasse, 30)
+    c.setFont(grasse, 26)
     c.drawString(x, y, "Un problème dans l’immeuble ?")
-    y -= 13 * mm
-    c.setFont(normale, 15)
+    y -= 11 * mm
+    c.setFont(normale, 13)
     for ligne in ("Panne, fuite, porte qui ferme mal, dégradation :",
                   "signalez-le au syndic en scannant ce code avec votre téléphone."):
         c.drawString(x, y, ligne)
-        y -= 7.5 * mm
+        y -= 6.5 * mm
 
     cote = 80 * mm
     w = QrCodeWidget(url)
@@ -311,18 +311,18 @@ def affiche(fiche: dict, url: str, chemin: Path | None = None) -> bytes:
     c.drawCentredString(larg / 2, y, url)
 
     y -= 16 * mm
-    c.setFont(grasse, 17)
+    c.setFont(grasse, 15)
     c.drawString(x, y, "En cas d’urgence, appelez d’abord :")
-    y -= 9 * mm
-    c.setFont(normale, 14)
+    y -= 8.5 * mm
+    c.setFont(normale, 13)
     for libelle, numero in URGENCES + astreintes(fiche):
-        c.setFont(grasse, 14)
+        c.setFont(grasse, 13)
         c.drawString(x, y, numero)
-        c.setFont(normale, 14)
-        c.drawString(x + 48 * mm, y, libelle)
-        y -= 8 * mm
+        c.setFont(normale, 13)
+        c.drawString(x + 44 * mm, y, libelle)
+        y -= 7.5 * mm
     y -= 6 * mm
-    c.setFont(normale, 11)
+    c.setFont(normale, 10.5)
     c.setFillColorRGB(0.34, 0.33, 0.31)
     for ligne in ("Sans téléphone ? Déposez un mot dans la boîte aux lettres du syndic.",
                   "Décrivez ce qui est abîmé ou en panne ; ne nommez personne.",

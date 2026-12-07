@@ -128,35 +128,57 @@ def marquer_inscrites(racine: Path, copro: str, ids: list[str], ag_id: str) -> N
 
 def generer_affichage(fiche: dict, reg: list[dict], chemin: Path, jour: date | None = None,
                       prochaine_ag: date | None = None) -> Path:
-    """Affiche A4 pour les parties communes. Sans nom ni numéro de lot : l'information porte sur
-    l'activité dans l'immeuble, pas sur les personnes."""
+    """Affiche A4 pour les parties communes, en français et en anglais : les voyageurs la lisent aussi.
+    Sans nom ni numéro de lot : l'information porte sur l'activité dans l'immeuble, pas sur les personnes."""
     from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
-    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-    from avis_appel import CanevasNumerote, essentiel, styles, tampon
-    S = styles(True)
+    from avis_appel import ACCENT, ENCRE, FOND, GRIS, CanevasNumerote, essentiel, polices, tampon
+    n_, g_ = polices(True)          # Atkinson Hyperlegible, comme les autres affiches du hall
+    T = ParagraphStyle("mt_t", fontName=g_, fontSize=24, leading=29, textColor=ENCRE)
+    ST = ParagraphStyle("mt_st", fontName=n_, fontSize=14, leading=18, textColor=GRIS)
+    EN = ParagraphStyle("mt_en", fontName=g_, fontSize=17, leading=23, textColor=ENCRE)
+    FR = ParagraphStyle("mt_fr", fontName=n_, fontSize=12.5, leading=17, textColor=GRIS, spaceBefore=6)
+    P = ParagraphStyle("mt_p", fontName=n_, fontSize=12, leading=16.5, textColor=ENCRE)
+    PEN = ParagraphStyle("mt_pen", parent=P, textColor=GRIS, spaceBefore=3)
+    PP = ParagraphStyle("mt_pp", fontName=n_, fontSize=9.5, leading=12.5, textColor=GRIS)
     j = jour or date.today()
     n = len(actives(reg, j))
     c = fiche["copropriete"]
-    h = [Paragraph("Location de meublés de tourisme dans l'immeuble", S["titre"]), Spacer(1, 6 * mm),
+
+    # Le rappel qui s'adresse aux voyageurs, mis en avant en anglais
+    regle = Table([[[Paragraph("Guests and residents alike: the building rules apply to everyone. "
+                               "Please keep it quiet, keep the common areas clean and keep the entrance doors "
+                               "closed and secure.", EN),
+                     Paragraph("Voyageurs comme résidents, le règlement de copropriété s'applique à tous : "
+                               "tranquillité, propreté des parties communes, sécurité des accès.", FR)]]],
+                  colWidths=[174 * mm])
+    regle.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), FOND), ("LINEBEFORE", (0, 0), (0, -1), 3, ACCENT),
+                               ("LEFTPADDING", (0, 0), (-1, -1), 14), ("RIGHTPADDING", (0, 0), (-1, -1), 14),
+                               ("TOPPADDING", (0, 0), (-1, -1), 12), ("BOTTOMPADDING", (0, 0), (-1, -1), 14)]))
+    h = [Paragraph("Location de meublés de tourisme dans l'immeuble", T),
+         Paragraph("Holiday rentals in this building", ST), Spacer(1, 7 * mm),
+         regle, Spacer(1, 8 * mm),
          essentiel([("Logements déclarés", str(n), "en meublé de tourisme"),
                     ("Prochaine AG", f"{prochaine_ag:%d/%m/%Y}" if prochaine_ag else "à fixer",
                      "point d'information à l'ordre du jour")], grand=True),
-         Spacer(1, 8 * mm),
+         Spacer(1, 7 * mm),
          Paragraph(f"La loi (loi du 10 juillet 1965, art. 9-2, issue de la {LOI}) prévoit que le syndic soit informé "
                    "des logements de l'immeuble déclarés en meublé de tourisme, qu'il en informe l'assemblée générale "
-                   "et qu'il affiche cette information dans les parties communes.", S["txt"]),
+                   "et qu'il affiche cette information dans les parties communes.", P),
          Spacer(1, 4 * mm),
          Paragraph("Propriétaires qui louent ou envisagent de louer en meublé de tourisme : merci d'en informer le "
-                   "syndic. Voyageurs comme résidents, le règlement de copropriété s'applique à tous : tranquillité, "
-                   "propreté des parties communes, sécurité des accès.", S["txt"]),
+                   "syndic.", P),
+         Paragraph("Owners who rent or plan to rent their flat as a holiday let: please inform the building "
+                   "manager (syndic).", PEN),
          Spacer(1, 6 * mm),
-         Paragraph(f"Information affichée le {j:%d/%m/%Y} par le syndic de la {c['nom']}.", S["petit"])]
+         Paragraph(f"Information affichée le {j:%d/%m/%Y} par le syndic de la {c['nom']}.", PP)]
     chemin.parent.mkdir(parents=True, exist_ok=True)
     pied = f"{c['nom']} – information meublés de tourisme"
     SimpleDocTemplate(str(chemin), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=20 * mm,
-                      bottomMargin=18 * mm, title="Meublés de tourisme").build(
+                      bottomMargin=18 * mm, title="Meublés de tourisme / Holiday rentals").build(
         h, canvasmaker=CanevasNumerote, onFirstPage=tampon(False, pied), onLaterPages=tampon(False, pied))
     return chemin
 

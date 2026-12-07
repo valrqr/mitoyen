@@ -58,9 +58,12 @@ h1 { font-size: 2.1rem; font-weight: 300; line-height: 1.15; margin: 0 0 .35rem;
 h2 { font-size: 1.3rem; font-weight: 500; margin: 2.4rem 0 .8rem; }
 h3 { font-size: 1.05rem; font-weight: 500; margin: 1.4rem 0 .5rem; }
 strong, b, th { font-weight: 600; }
-.chapeau { color: var(--gris); margin: 0 0 1.8rem; max-width: var(--mesure); }
+.chapeau { color: var(--gris); margin: 0 0 1.8rem; max-width: 52rem; }
 p { max-width: var(--mesure); }
 .discret { color: var(--gris); font-size: .9rem; }
+/* Chapeaux et notes d'une ou deux phrases : plus larges, pour éviter un dernier mot seul à la ligne.
+   La mesure de 68 caractères vaut pour les paragraphes de texte courant. */
+p.discret { max-width: 52rem; }
 
 /* ----- Messages ----- */
 .message {
@@ -130,6 +133,7 @@ label { display: grid; gap: .25rem; font-size: .9rem; color: var(--gris); }
 .formulaire { background: var(--papier); border: 1px solid var(--filet); border-radius: var(--rayon);
               padding: 1.2rem; display: grid; gap: .9rem; max-width: 40rem; }
 .ligne { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; }
+.formulaire.pleine { max-width: none; }      /* aligné sur les blocs de chiffres qui le suivent */
 details.formulaire summary { cursor: pointer; font-weight: 500; color: var(--encre); }
 .htmx-request button { opacity: .5; }
 .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
