@@ -15,6 +15,7 @@ Les écrans de séance d'AG sur tablette et le suivi de chantier relèvent du d�
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import os
@@ -37,6 +38,9 @@ ICI = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(ICI / "templates"))
 routeur = APIRouter(prefix="/app", include_in_schema=False)
 statiques = StaticFiles(directory=str(ICI / "static"))
+# Empreinte de la feuille de style : après une mise à jour, le navigateur recharge la nouvelle au lieu de garder
+# l'ancienne en cache (sinon une page récente s'afficherait avec un style périmé).
+VERSION_CSS = hashlib.sha256((ICI / "static" / "app.css").read_bytes()).hexdigest()[:10]
 
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
         "novembre", "décembre"]
@@ -110,6 +114,7 @@ def icone(nom: str, classe: str = "") -> Markup:
 
 
 templates.env.globals["icone"] = icone
+templates.env.globals["version_css"] = VERSION_CSS
 templates.env.globals["icones_rubriques"] = ICONES_RUBRIQUES
 templates.env.globals["liens_ag_extensions"] = LIENS_AG_EXTENSIONS
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titre %}Mitoyen{% endblock %}{% if fiche %} – {{ fiche.copropriete.nom }}{% endif %}</title>
   <link rel="icon" href="/statique/icone_64.png">
-  <link rel="stylesheet" href="/statique/app.css">
+  <link rel="stylesheet" href="/statique/app.css?v={{ version_css }}">
   <script src="/statique/htmx.min.js" defer></script>
   {% block tete %}{% endblock %}
 </head>
