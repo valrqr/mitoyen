@@ -1,0 +1,11 @@
+# /etc/systemd/system/mitoyen-sauvegarde.timer — chaque nuit à 2 h UTC (3 h à Nice), avant la remise à zéro de la démo.
+[Unit]
+Description=Mitoyen, sauvegarde nocturne chiffrée
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

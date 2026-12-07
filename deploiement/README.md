@@ -118,7 +118,7 @@ curl -sI https://app.mitoyen.app/app | grep -iE '^(HTTP|strict-transport|x-robot
 
 ## La démonstration (demo.mitoyen.app)
 
-Une deuxième instance, sur le même serveur, avec le même code : la copropriété fictive des Mimosas, remise à zéro chaque nuit à 3 h 30. Elle tourne sous son propre utilisateur (`mitoyen-demo`), avec ses propres données (`/var/lib/mitoyen-demo`) et ses propres réglages (`/etc/mitoyen/demo.env`) : rien ne la relie aux données de l'application. En mode démonstration (`moteur/demo.py`), un bandeau le rappelle sur chaque page, la date est fixée au 20 mai 2027, le dépôt de fichiers et la création de liens publics sont refusés, et chaque connexion est limitée à 60 formulaires par tranche de 10 minutes.
+Une deuxième instance, sur le même serveur, avec le même code : la copropriété fictive des Mimosas, remise à zéro chaque nuit à 3 h 30 UTC (4 h 30 à Nice en hiver). Elle tourne sous son propre utilisateur (`mitoyen-demo`), avec ses propres données (`/var/lib/mitoyen-demo`) et ses propres réglages (`/etc/mitoyen/demo.env`) : rien ne la relie aux données de l'application. En mode démonstration (`moteur/demo.py`), un bandeau le rappelle sur chaque page, la date est fixée au 20 mai 2027, le dépôt de fichiers et la création de liens publics sont refusés, et chaque connexion est limitée à 60 formulaires par tranche de 10 minutes.
 
 Deux états, réglés par `MITOYEN_DEMO_OUVERTE` :
 
@@ -225,6 +225,94 @@ sudo systemctl restart mitoyen-demo
 
 Pour la refermer : la même commande avec `1` et `0` inversés.
 
+## La sauvegarde (hors du serveur)
+
+Chaque nuit, `sauvegarde.sh` copie `/var/lib/mitoyen` (données et documents) et `/etc/mitoyen` (réglages) dans un coffre **restic**, chiffré sur le serveur avant l'envoi, sur un stockage européen distinct de l'hébergeur (ici une Storage Box Hetzner, accès SFTP sur le port 23). La démo, fictive, n'est pas sauvegardée.
+
+Les heures du serveur sont en UTC : 2 h UTC = 3 h à Nice en hiver.
+
+Deux secrets restent sur le serveur, dans `/etc/mitoyen-sauvegarde` (droits 700, root) : la clé SSH dédiée `cle_ssh` et la clé de chiffrement `cle_restic`. **Une copie de `cle_restic` doit être rangée hors du serveur** (gestionnaire de mots de passe) : sans elle, les sauvegardes sont illisibles. Ni l'une ni l'autre n'apparaît dans ce dépôt ou dans une conversation.
+
+### 1. Les clés et l'accès au stockage
+
+```bash
+sudo apt install -y restic
+```
+
+```bash
+sudo install -d -m 700 /etc/mitoyen-sauvegarde
+```
+
+```bash
+sudo ssh-keygen -t ed25519 -N "" -f /etc/mitoyen-sauvegarde/cle_ssh -C sauvegarde-mitoyen
+```
+
+Ajouter le contenu de `/etc/mitoyen-sauvegarde/cle_ssh.pub` (la clé **publique**) aux clés SSH du stockage, avec l'accès SSH et l'accès externe activés. Puis déclarer l'hôte `sauvegarde` (remplacer `u123456` par l'identifiant du stockage) :
+
+```bash
+sudo install -d -m 700 /root/.ssh
+```
+
+```bash
+sudo sh -c 'printf "Host sauvegarde\n  HostName u123456.your-storagebox.de\n  User u123456\n  Port 23\n  IdentityFile /etc/mitoyen-sauvegarde/cle_ssh\n  IdentitiesOnly yes\n" >> /root/.ssh/config'
+```
+
+```bash
+sudo sftp sauvegarde
+```
+
+Accepter l'empreinte (`yes`), puis `ls` et `bye`.
+
+### 2. La clé de chiffrement et le coffre
+
+```bash
+sudo sh -c 'umask 077; openssl rand -base64 32 > /etc/mitoyen-sauvegarde/cle_restic'
+```
+
+La recopier dans le gestionnaire de mots de passe (`sudo cat /etc/mitoyen-sauvegarde/cle_restic`, puis effacer l'écran).
+
+```bash
+sudo restic -r sftp:sauvegarde:mitoyen --password-file /etc/mitoyen-sauvegarde/cle_restic init
+```
+
+### 3. Le minuteur
+
+```bash
+sudo cp /opt/mitoyen/deploiement/mitoyen-sauvegarde.service /opt/mitoyen/deploiement/mitoyen-sauvegarde.timer /etc/systemd/system/
+```
+
+```bash
+sudo systemctl daemon-reload
+```
+
+```bash
+sudo systemctl start mitoyen-sauvegarde
+```
+
+```bash
+sudo systemctl enable --now mitoyen-sauvegarde.timer
+```
+
+Conservation : 7 sauvegardes quotidiennes, 4 hebdomadaires, 12 mensuelles. Contrôle du coffre chaque nuit, relecture d'un dixième des données le dimanche. Côté stockage, des instantanés automatiques quotidiens (4 h UTC) protègent les copies même si le serveur était compromis.
+
+### 4. Tester une restauration
+
+Une sauvegarde n'en est une qu'une fois restaurée. Restaurer dans un dossier à part, puis comparer :
+
+```bash
+sudo restic -r sftp:sauvegarde:mitoyen --password-file /etc/mitoyen-sauvegarde/cle_restic restore latest --target /tmp/essai-restauration
+```
+
+```bash
+sudo diff -r /var/lib/mitoyen /tmp/essai-restauration/var/lib/mitoyen && echo "Restauration identique"
+```
+
+```bash
+sudo rm -rf /tmp/essai-restauration
+```
+
+À refaire une fois par trimestre.
+
 ## Mettre à jour
 
 Après chaque `git push` sur le dépôt public :
@@ -244,5 +332,8 @@ Le script récupère le code, met à jour les bibliothèques, redémarre le serv
 | Pas de HTTPS, erreur de certificat | `sudo journalctl -u caddy -n 50 --no-pager` (le DNS pointe-t-il bien vers le serveur ? `dig app.mitoyen.app +short`) |
 | État des services | `systemctl status mitoyen mitoyen-demo caddy --no-pager` |
 | Dernières remises à zéro de la démo | `systemctl list-timers mitoyen-demo-raz.timer` et `sudo journalctl -u mitoyen-demo-raz -n 20 --no-pager` |
+| Dernières sauvegardes | `systemctl list-timers mitoyen-sauvegarde.timer` et `sudo journalctl -u mitoyen-sauvegarde -n 30 --no-pager` |
+| Liste des sauvegardes dans le coffre | `sudo restic -r sftp:sauvegarde:mitoyen --password-file /etc/mitoyen-sauvegarde/cle_restic snapshots` |
+| `unknown terminal type` ou « terminal is not fully functional » (terminal Ghostty) | depuis l'ordinateur : `infocmp -x xterm-ghostty \| ssh mitoyen -- tic -x -` |
 
 Les messages d'erreur peuvent contenir l'adresse du serveur ou des chemins : les relire avant de les partager.
