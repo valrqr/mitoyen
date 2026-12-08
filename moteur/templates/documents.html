@@ -1,22 +1,38 @@
 {% extends "base.html" %}
 {% block contenu %}
 <h1>Documents</h1>
-<p class="chapeau">Tout ce que Mitoyen produit à la demande, prêt à imprimer ou à transmettre.</p>
+<p class="chapeau">Que voulez-vous préparer ? Mitoyen produit chaque document à la demande, prêt à imprimer ou à transmettre.</p>
 
-<h2>Pour le hall</h2>
+{% if a_faire_docs %}
+<div class="a-faire-ici">
+  <h2>À faire</h2>
+  <ul>{% for t in a_faire_docs %}<li><a href="?sujet={{ t.sujet }}#sujet">{{ t.texte }}</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<nav class="sujets" aria-label="Que voulez-vous préparer ?">
+  {% for cle, (ic, titre, ligne) in sujets.items() %}
+  <a href="?sujet={{ cle }}#sujet" class="sujet{{ ' actif' if sujet == cle }}"{% if sujet == cle %} aria-current="true"{% endif %}>
+    {{ icone(ic) }}<strong>{{ titre }}</strong><span>{{ ligne }}</span></a>
+  {% endfor %}
+</nav>
+
+{% if sujet %}
+<section id="sujet" class="sujet-detail" aria-labelledby="titre-sujet">
+<h2 id="titre-sujet">{{ sujets[sujet][1] }}</h2>
+{% if sujet == "hall" %}
 <div class="actions">
   <a class="bouton secondaire" href="/copros/{{ copro }}/affiche.pdf?format=A4&au={{ jour.isoformat() }}" target="_blank">Affiche du hall (A4)</a>
   <a class="bouton secondaire" href="/copros/{{ copro }}/affiche.pdf?format=A3&au={{ jour.isoformat() }}" target="_blank">Affiche du hall (A3)</a>
   {% if mt %}<a class="bouton secondaire" href="/copros/{{ copro }}/meubles-tourisme/affichage.pdf?au={{ jour.isoformat() }}" target="_blank">Information meublés de tourisme</a>{% endif %}
 </div>
-
-<h2>Sur la copropriété</h2>
+{% elif sujet == "copropriete" %}
 <div class="actions">
   <a class="bouton secondaire" href="/copros/{{ copro }}/fiche-synthetique.pdf?au={{ jour.isoformat() }}" target="_blank">Fiche synthétique</a>
   {% if fiche.plan_travaux %}<a class="bouton secondaire" href="/copros/{{ copro }}/plan.pdf" target="_blank">Plan de travaux</a>{% endif %}
+  <a class="bouton secondaire" href="/app/{{ copro }}/bulletin">Bulletin de santé de la copropriété</a>
 </div>
-
-<h2 id="reglement">Le règlement de copropriété en clair</h2>
+{% elif sujet == "reglement" %}
 <p style="margin-top:0">{% if reglement and reglement.valide_le %}Version en clair validée le {{ reglement.valide_le|date_fr }} : elle est jointe aux packs nouvel arrivant.
   {% elif reglement %}Règlement importé ({{ reglement.articles|length }} articles) : version en clair à rédiger ou à valider.
   {% else %}Le règlement, rangé par thèmes en langage courant, chaque règle renvoyant à son article.{% endif %}</p>
@@ -24,8 +40,7 @@
   <a class="bouton{{ ' secondaire' if reglement and reglement.valide_le }}" href="/app/{{ copro }}/reglement">{{ "Relire la version en clair" if reglement else "Importer le règlement" }}</a>
   {% if reglement and reglement.valide_le %}<a class="bouton secondaire" href="/copros/{{ copro }}/reglement-en-clair.pdf" target="_blank">Le règlement en clair</a>{% endif %}
 </div>
-
-<h2>Accueillir un nouvel arrivant</h2>
+{% elif sujet == "arrivant" %}
 <div class="ligne" style="align-items:start">
   <form class="formulaire" method="get" action="/copros/{{ copro }}/bienvenue/proprietaire.pdf" target="_blank" style="flex:1 1 20rem">
     <strong>Nouveau propriétaire</strong>
@@ -48,8 +63,7 @@
     <div><button type="submit">Préparer le pack locataire</button></div>
   </form>
 </div>
-
-<h2 id="vente">Une vente</h2>
+{% elif sujet == "vente" %}
 {% if telechargement %}<div class="message">Le dossier est prêt : <a class="bouton" href="{{ telechargement }}">Télécharger le dossier (ZIP)</a></div>{% endif %}
 <form class="formulaire" method="post" action="/app/{{ copro }}/documents/vente">
   <fieldset class="choix-lots">
@@ -63,12 +77,7 @@
 </form>
 <p>Avant l'acte : <a class="bouton secondaire" href="/app/{{ copro }}/ventes">État daté, certificat et suivi de la vente</a></p>
 <p>À joindre à une annonce : <a class="bouton secondaire" href="/app/{{ copro }}/bulletin">Bulletin de santé de la copropriété</a></p>
-
-<h2 id="transmission">Changer de syndic</h2>
-<p>Si la copropriété choisit un autre syndic, elle part avec toutes ses données : comptes, archives et documents, dans
-  des formats ouverts. <a class="bouton secondaire" href="/app/{{ copro }}/transmission">Préparer le dossier de transfert</a></p>
-
-<h2 id="meubles">Meublés de tourisme</h2>
+{% elif sujet == "meubles" %}
 <p>{{ mt_actives }} logement{{ "s" if mt_actives > 1 }} déclaré{{ "s" if mt_actives > 1 }} en meublé de tourisme.
 {% if eligibilite.verdict == "possible" %}Le règlement permettrait de voter une interdiction à la double majorité, si un copropriétaire le demande.
 {% elif eligibilite.verdict == "a_verifier" %}Une interdiction serait peut-être possible : le règlement est à vérifier.
@@ -91,4 +100,10 @@
     <div><button type="submit">Enregistrer</button></div>
   </form>
 </details>
+{% elif sujet == "syndic" %}
+<p>Si la copropriété choisit un autre syndic, elle part avec toutes ses données : comptes, archives et documents, dans
+  des formats ouverts. <a class="bouton secondaire" href="/app/{{ copro }}/transmission">Préparer le dossier de transfert</a></p>
+{% endif %}
+</section>
+{% endif %}
 {% endblock %}

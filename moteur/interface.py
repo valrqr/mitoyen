@@ -989,8 +989,19 @@ async def reglement_enregistrer(request: Request, copro: str):
 # --------------------------------------------------------------------------- #
 # Documents
 # --------------------------------------------------------------------------- #
+SUJETS_DOCUMENTS = {
+    "hall": ("campaign", "Afficher dans le hall", "Affiches pour les parties communes"),
+    "copropriete": ("description", "Présenter la copropriété", "Fiche synthétique, plan de travaux, bulletin de santé"),
+    "reglement": ("gavel", "Le règlement en clair", "Le règlement rangé par thèmes, en langage courant"),
+    "arrivant": ("key", "Accueillir un nouvel arrivant", "Pack de bienvenue, pour un propriétaire ou un locataire"),
+    "vente": ("sell", "Une vente", "Dossier pour le notaire, état daté, suivi"),
+    "meubles": ("luggage", "Meublés de tourisme", "Déclarations reçues et information des copropriétaires"),
+    "syndic": ("swap_horiz", "Changer de syndic", "Toutes les données, dans des formats ouverts"),
+}
+
+
 @routeur.get("/{copro}/documents", response_class=HTMLResponse)
-def documents_page(request: Request, copro: str):
+def documents_page(request: Request, copro: str, sujet: str | None = None):
     exiger(request, copro)
     jour = aujourdhui(request)
     fiche = A.fiche_de(copro)
@@ -1002,11 +1013,19 @@ def documents_page(request: Request, copro: str):
     groupes = [{"nom": noms[cid], "lots": sorted(ls, key=lambda l: l["numero"])}
                for cid, ls in sorted(par_proprio.items(), key=lambda x: noms[x[0]])]
     logements = [l for l in fiche["lots"] if l["type"] not in ("cave", "parking")]
-    return page(request, "documents.html", copro, groupes=groupes, logements=logements,
-                reglement=A.reglement.charger(A.DOSSIER_DATA, copro),
+    reglement = A.reglement.charger(A.DOSSIER_DATA, copro)
+    a_faire = []                                # ce qui attend le syndic sur cette page, en tête
+    if reglement and not reglement.get("valide_le"):
+        a_faire.append({"sujet": "reglement", "texte": "Relire et valider la version en clair du règlement"})
+    attente = [d for d in reg if not d.get("inscrite_ag") and not d.get("fin_le")]
+    if attente:
+        a_faire.append({"sujet": "meubles", "texte": f"{len(attente)} déclaration{'s' if len(attente) > 1 else ''} de "
+                        "meublé de tourisme à présenter à la prochaine AG"})
+    return page(request, "documents.html", copro, groupes=groupes, logements=logements, reglement=reglement,
                 telechargement=request.session.pop("telechargement", None),
                 mt=reg, mt_actives=len(A.meubles_tourisme.actives(reg, jour)),
-                eligibilite=A.meubles_tourisme.eligibilite(fiche))
+                eligibilite=A.meubles_tourisme.eligibilite(fiche), a_faire_docs=a_faire,
+                sujets=SUJETS_DOCUMENTS, sujet=sujet if sujet in SUJETS_DOCUMENTS else None)
 
 
 @routeur.post("/{copro}/documents/vente")
@@ -1018,10 +1037,10 @@ def documents_vente(request: Request, copro: str, lots: list[int] = Form(...)):
         r = A.vente.generer_dossier(fiche, lots, A.DOSSIER_SORTIE / copro / "ventes", A.DOSSIER_DATA,
                                     copro, comptes, False, aujourdhui(request))
     except A.vente.VenteInvalide as e:
-        return retour(f"/app/{copro}/documents", f"Dossier non créé : {e}", request)
+        return retour(f"/app/{copro}/documents?sujet=vente#sujet", f"Dossier non créé : {e}", request)
     request.session["telechargement"] = f"/copros/{copro}/ventes/{r['id']}.zip"
     a_completer = len(r["a_completer"])
-    return retour(f"/app/{copro}/documents#vente", "Dossier de vente prêt"
+    return retour(f"/app/{copro}/documents?sujet=vente#sujet", "Dossier de vente prêt"
                   + (f", {a_completer} rubrique(s) à compléter d'après vos comptes." if a_completer else "."), request)
 
 
@@ -1162,8 +1181,8 @@ def documents_mt(request: Request, copro: str, lot: int = Form(...), recue_le: d
         A.meubles_tourisme.enregistrer(A.fiche_de(copro), A.DOSSIER_DATA, copro, lot, recue_le, "proprietaire",
                                        {"oui": True, "non": False}.get(residence_principale))
     except A.meubles_tourisme.DeclarationInvalide as e:
-        return retour(f"/app/{copro}/documents#meubles", f"Déclaration refusée : {e}", request)
-    return retour(f"/app/{copro}/documents#meubles", "Déclaration enregistrée. Le point d'information sera ajouté "
+        return retour(f"/app/{copro}/documents?sujet=meubles#sujet", f"Déclaration refusée : {e}", request)
+    return retour(f"/app/{copro}/documents?sujet=meubles#sujet", "Déclaration enregistrée. Le point d'information sera ajouté "
                   "à la prochaine AG que vous préparerez.", request)
 
 

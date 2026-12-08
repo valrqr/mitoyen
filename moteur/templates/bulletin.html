@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titre %}Bulletin de santé{% endblock %}
 {% block contenu %}
-<p><a href="/app/{{ copro }}/documents#vente">{{ icone("arrow_back") }}Retour aux documents</a></p>
+<p><a href="/app/{{ copro }}/documents?sujet=vente#sujet">{{ icone("arrow_back") }}Retour aux documents</a></p>
 <h1>Bulletin de santé de la copropriété</h1>
 <p class="chapeau">Une page de faits, chacun rapproché de son repère. Partagez-la avec les copropriétaires ; un vendeur peut la joindre à son annonce. Rien de personnel n'y figure : les impayés sont donnés en tranches.</p>
 <p><a class="bouton" href="/app/{{ copro }}/bulletin.pdf" target="_blank">Ouvrir le PDF</a></p>

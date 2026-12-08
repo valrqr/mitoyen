@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block titre %}Vente d'un lot{% endblock %}
 {% block contenu %}
-<p><a href="/app/{{ copro }}/documents#vente">{{ icone("arrow_back") }}Retour aux documents</a></p>
+<p><a href="/app/{{ copro }}/documents?sujet=vente#sujet">{{ icone("arrow_back") }}Retour aux documents</a></p>
 <h1>Vente d'un lot</h1>
-<p class="chapeau">Avant la promesse, le <a href="/app/{{ copro }}/documents#vente">dossier de vente</a>. Avant l'acte, l'état daté que le notaire vous demande. Après l'acte, l'avis de mutation et le nouveau copropriétaire. Ici, sans honoraires : chez un syndic professionnel, l'état daté peut coûter jusqu'à 380 €.</p>
+<p class="chapeau">Avant la promesse, le <a href="/app/{{ copro }}/documents?sujet=vente#sujet">dossier de vente</a>. Avant l'acte, l'état daté que le notaire vous demande. Après l'acte, l'avis de mutation et le nouveau copropriétaire. Ici, sans honoraires : chez un syndic professionnel, l'état daté peut coûter jusqu'à 380 €.</p>
 
 <h2 id="etat-date">L'état daté</h2>
 {% if telechargement %}<div class="message">Les documents sont prêts : <a class="bouton" href="{{ telechargement }}">Télécharger (ZIP)</a></div>{% endif %}

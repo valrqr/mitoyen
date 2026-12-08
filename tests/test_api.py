@@ -1235,7 +1235,7 @@ def test_interface_connexion_obligatoire():
 def test_interface_pages_et_actions():
     n = _navigateur()
     n.post("/app/connexion", data={"mot_de_passe": os.environ["MOTEUR_TOKEN"]})
-    for page in ("", "/impayes", "/appels", "/ag", "/travaux", "/plan", "/signalements", "/coproprietaires", "/documents", "/agenda", "?mois=2027-06"):
+    for page in ("", "/impayes", "/appels", "/ag", "/travaux", "/plan", "/signalements", "/coproprietaires", "/documents", "/documents?sujet=vente", "/agenda", "?mois=2027-06"):
         r = n.get(f"/app/mimosas{page}", params={"au": "2027-05-20"})
         assert r.status_code == 200, page
         assert 'aria-current="page"' in r.text
