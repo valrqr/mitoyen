@@ -8,7 +8,7 @@
 <h2 id="etat-date">L'état daté</h2>
 {% if telechargement %}<div class="message">Les documents sont prêts : <a class="bouton" href="{{ telechargement }}">Télécharger (ZIP)</a></div>{% endif %}
 {% if not compta_ouverte %}
-<div class="vide">L'état daté se calcule à partir des comptes. Saisissez d'abord les <a href="/app/{{ copro }}/comptes#ouverture">soldes d'ouverture</a> dans la comptabilité.</div>
+<div class="vide">L'état daté se calcule à partir des comptes. Saisissez d'abord les <a href="/app/{{ copro }}/comptes?vue=ouverture">soldes d'ouverture</a> dans la comptabilité.</div>
 {% else %}
 <form class="formulaire" method="post" action="/app/{{ copro }}/ventes/etat-date">
   <fieldset class="choix-lots">

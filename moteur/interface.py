@@ -116,6 +116,30 @@ def icone(nom: str, classe: str = "") -> Markup:
 templates.env.globals["icone"] = icone
 templates.env.globals["version_css"] = VERSION_CSS
 templates.env.globals["icones_rubriques"] = ICONES_RUBRIQUES
+# La barre latérale suit le rythme d'un mandat : des intertitres, sans sous-menus ni clic en plus.
+# Une rubrique ajoutée par un module et absente d'ici se range dans « L'immeuble ».
+GROUPES_RUBRIQUES = [
+    ("Au quotidien", ("impayes", "signalements")),
+    ("Chaque trimestre", ("appels", "comptes", "bascule")),
+    ("Chaque année", ("ag", "consultations", "obligations")),
+    ("Les travaux", ("travaux", "chantiers", "plan")),
+    ("L'immeuble", ("coproprietaires", "documents")),
+]
+
+
+def grouper_rubriques(rubriques: list) -> list[tuple[str, list]]:
+    places = {cle for _, cles in GROUPES_RUBRIQUES for cle in cles}
+    groupes = []
+    for titre, cles in GROUPES_RUBRIQUES:
+        dedans = [r for cle in cles for r in rubriques if r[0] == cle]
+        if titre == "L'immeuble":
+            dedans = [r for r in rubriques if r[0] not in places and r[0] != "tableau"] + dedans
+        if dedans:
+            groupes.append((titre, dedans))
+    return groupes
+
+
+templates.env.globals["grouper_rubriques"] = grouper_rubriques
 templates.env.globals["liens_ag_extensions"] = LIENS_AG_EXTENSIONS
 
 
@@ -1230,7 +1254,7 @@ def signalements_affiche(request: Request, copro: str):
 def signalements_nouveau_lien(request: Request, copro: str):
     exiger(request, copro)
     A.signalements.jeton(A.DOSSIER_DATA, copro, renouveler=True)
-    return retour(f"/app/{copro}/signalements", "Nouveau lien créé : l'ancien ne fonctionne plus. Imprimez la nouvelle "
+    return retour(f"/app/{copro}/signalements#lien", "Nouveau lien créé : l'ancien ne fonctionne plus. Imprimez la nouvelle "
                   "affiche et remplacez celle du hall.", request)
 
 
@@ -1313,7 +1337,7 @@ def _noms_aux(fiche: dict) -> dict:
 
 
 @routeur.get("/{copro}/comptes", response_class=HTMLResponse)
-def comptes_page(request: Request, copro: str):
+def comptes_page(request: Request, copro: str, vue: str | None = None):
     exiger(request, copro)
     C = A.compta
     jour = aujourdhui(request)
@@ -1348,7 +1372,10 @@ def comptes_page(request: Request, copro: str):
                 cles=A.fiche_de(copro)["cles_repartition"],
                 operations_votees=[o for o in st["operations_votees"] if not o.get("cloturee_le")],
                 coproprietaires=sorted(fiche["coproprietaires"], key=lambda c: c["nom"]),
-                ouverture_ok=st["ouverture"] is not None, tout_ok=all(c["ok"] for c in e["controles"]))
+                ouverture_ok=st["ouverture"] is not None, tout_ok=all(c["ok"] for c in e["controles"]),
+                # Trois onglets : ce qui attend (par défaut), la balance, la reprise des soldes
+                vue=vue if vue in ("a-traiter", "balance", "ouverture") else "a-traiter",
+                a_traiter=len(a_affecter) + len([f for f in factures if not f["reglee"]]))
 
 
 @routeur.post("/{copro}/comptes/ouverture")
@@ -1359,7 +1386,7 @@ async def comptes_ouverture(request: Request, copro: str):
     try:
         jour = date.fromisoformat(str(f.get("date", "")))
     except ValueError:
-        return retour(f"/app/{copro}/comptes#ouverture", "Soldes non enregistrés : indiquez la date de reprise.", request)
+        return retour(f"/app/{copro}/comptes?vue=ouverture", "Soldes non enregistrés : indiquez la date de reprise.", request)
     try:
         soldes = {c["id"]: _montant(f.get(f"solde_{c['id']}")) or 0 for c in fiche["coproprietaires"]}
         fournisseurs = {}
@@ -1372,8 +1399,8 @@ async def comptes_ouverture(request: Request, copro: str):
         A.compta.definir_ouverture(A.DOSSIER_DATA, copro, jour, _montant(f.get("banque")) or 0, soldes,
                                    _montant(f.get("fonds_travaux")) or 0, fournisseurs)
     except A.compta.ComptaInvalide as e:
-        return retour(f"/app/{copro}/comptes#ouverture", f"Soldes non enregistrés : {e}", request)
-    return retour(f"/app/{copro}/comptes", "Soldes d'ouverture enregistrés.", request)
+        return retour(f"/app/{copro}/comptes?vue=ouverture", f"Soldes non enregistrés : {e}", request)
+    return retour(f"/app/{copro}/comptes?vue=ouverture", "Soldes d'ouverture enregistrés.", request)
 
 
 @routeur.post("/{copro}/comptes/factures")
@@ -1394,7 +1421,7 @@ async def comptes_facture(request: Request, copro: str, fournisseur: str = Form(
                               libelle or C.libelle_compte(compte), cle=(op or {}).get("cle") or cle or None,
                               operation=operation or None)
     except A.compta.ComptaInvalide as e:
-        return retour(f"/app/{copro}/comptes#factures", f"Facture non enregistrée : {e}", request)
+        return retour(f"/app/{copro}/comptes?vue=a-traiter#factures", f"Facture non enregistrée : {e}", request)
     suite = ""
     if piece is not None and piece.filename:
         try:
@@ -1403,7 +1430,7 @@ async def comptes_facture(request: Request, copro: str, fournisseur: str = Form(
             suite = " Pièce jointe."
         except A.pieces.PieceInvalide as e:
             suite = f" La pièce n'a pas été jointe : {e}"
-    return retour(f"/app/{copro}/comptes#factures", f"Facture {f['id']} enregistrée : {euros(f['montant'])} "
+    return retour(f"/app/{copro}/comptes?vue=a-traiter#factures", f"Facture {f['id']} enregistrée : {euros(f['montant'])} "
                   f"chez {f['fournisseur']}.{suite}", request)
 
 

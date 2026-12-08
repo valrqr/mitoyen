@@ -64,6 +64,7 @@
       <a class="bouton secondaire" href="/copros/{{ copro }}/ag/{{ a.id }}/agenda.ics">Fichier pour l'agenda</a>
       <a class="bouton secondaire" href="/copros/{{ copro }}/ag/{{ a.id }}/feuille-presence.pdf" target="_blank">Feuille de présence</a>
       {% if a.depouillement %}<a class="bouton" href="/copros/{{ copro }}/ag/{{ a.id }}/pv.pdf" target="_blank">Procès-verbal</a>{% endif %}
+      <details class="replie"><summary>Refaire un document pour un seul copropriétaire</summary>
       <form method="get" target="_blank" class="formulaire documents-copro" style="padding:.8rem"
             onsubmit="var b=event.submitter;this.action='/copros/{{ copro }}/ag/{{ a.id }}/'+b.dataset.chemin.replace('ID',this.cid.value)">
         <label>Un document pour
@@ -73,6 +74,7 @@
         {% if couts %}<button type="submit" class="secondaire" data-chemin="votre-part/ID">Ce que chaque résolution lui coûterait</button>{% endif %}
         {% if a.depouillement and couts %}<button type="submit" class="secondaire" data-chemin="echeances/ID.ics">Échéances votées, pour son agenda</button>{% endif %}
       </form>
+      </details>
     </div>
   </aside>
 </div>

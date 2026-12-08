@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titre %}Compte {{ compte }}{% endblock %}
 {% block contenu %}
-<p><a href="/app/{{ copro }}/comptes#balance">{{ icone("arrow_back") }}Retour à la balance</a></p>
+<p><a href="/app/{{ copro }}/comptes?vue=balance">{{ icone("arrow_back") }}Retour à la balance</a></p>
 <h1>Compte {{ compte }}</h1>
 <p class="chapeau">{{ libelle }}. Tous les mouvements jusqu'au {{ au|date_fr }}.</p>
 {% if mouvements %}

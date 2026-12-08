@@ -25,14 +25,15 @@
   {% endfor %}
 </div>
 {% if anciens %}
-<h2 style="margin-top:2rem">Anciens copropriétaires</h2>
+<details class="replie" style="margin-top:2rem"><summary>Anciens copropriétaires ({{ anciens|length }})</summary>
 <p class="discret">Ils ont vendu tous leurs lots. Ils restent dans la fiche pour leurs comptes, mais ne reçoivent plus les envois de la copropriété.</p>
 <ul class="anciens">
   {% for a in anciens %}<li><a href="/app/{{ copro }}/coproprietaires/{{ a.c.id }}">{{ a.c.nom }}</a>{% if a.c.ancien_depuis %} · depuis le {{ a.c.ancien_depuis|date_fr }}{% endif %}{% if a.solde and a.solde|float > 0 %} · <span class="du">{{ a.solde|euros }} encore dus</span>{% endif %}</li>{% endfor %}
 </ul>
+</details>
 {% endif %}
 
-<h2 style="margin-top:2rem">Historique des modifications</h2>
+<details class="replie"><summary>Historique des modifications{% if historique %} ({{ historique|length }}){% endif %}</summary>
 {% if historique %}
 <table class="table historique">
   <tbody>{% for h in historique %}<tr><td>{{ h.le|date_fr }}</td><td>{{ h.quoi }}{% if h.motif %} <span class="discret">({{ h.motif }})</span>{% endif %}</td></tr>{% endfor %}</tbody>
@@ -41,4 +42,5 @@
 <p class="discret">Aucune modification faite dans Mitoyen : la fiche est celle de <code>config/{{ copro }}.yaml</code>.</p>
 {% endif %}
 <p class="discret">Chaque modification est datée et conservée : c'est votre trace. <a href="/app/{{ copro }}/coproprietaires/fiche.yaml">Télécharger la fiche à jour</a> (pour l'archiver, ou remplacer le fichier de configuration).</p>
+</details>
 {% endblock %}

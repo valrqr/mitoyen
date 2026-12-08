@@ -4,20 +4,6 @@
 <p class="chapeau">Les copropriétaires signalent une panne, une fuite ou une dégradation depuis le QR code du hall.
   Ils voient la liste et l'état de chaque signalement, mais pas les descriptions, les photos ni les contacts, qui restent ici.</p>
 
-<div class="formulaire" style="margin-bottom:1.6rem">
-  <h2 style="margin-top:0">Le lien de la copropriété</h2>
-  <p class="discret">À afficher dans le hall sous forme de QR code. Pas de compte à créer pour les voisins.</p>
-  <p><code style="word-break:break-all">{{ lien }}</code></p>
-  <div class="actions">
-    <a class="bouton" href="/app/{{ copro }}/signalements/affiche.pdf">Imprimer l'affiche du hall</a>
-    <form method="post" action="/app/{{ copro }}/signalements/lien">
-      <button class="secondaire" type="submit">Créer un nouveau lien</button></form>
-  </div>
-  <p class="discret" style="margin-top:.6rem">Un nouveau lien désactive l'ancien : utile si le lien a circulé hors de l'immeuble.
-    {% if not astreintes %}Les numéros d'astreinte de vos prestataires (ascensoriste, plombier) apparaissent sur l'affiche si vous
-    les ajoutez aux contrats de la fiche (champ « telephone_astreinte »).{% endif %}</p>
-</div>
-
 <h2>{% if tous %}Tous les signalements{% else %}En cours{% endif %}</h2>
 <p class="discret">{% if tous %}<a href="/app/{{ copro }}/signalements">N'afficher que les signalements en cours</a>
   {% elif nb_fermes %}<a href="/app/{{ copro }}/signalements?tous=1">Afficher aussi les {{ nb_fermes }} signalement{{ "s" if nb_fermes > 1 }} réglé{{ "s" if nb_fermes > 1 }} ou sans suite</a>{% endif %}</p>
@@ -53,4 +39,17 @@
 {% endfor %}
 </div>
 {% else %}<div class="vide">Aucun signalement en cours.</div>{% endif %}
+<details class="formulaire reglages" id="lien" style="margin-top:2rem">
+  <summary>Réglages : le lien et l'affiche du QR code</summary>
+  <p class="discret">À afficher dans le hall sous forme de QR code. Pas de compte à créer pour les voisins.</p>
+  <p><code style="word-break:break-all">{{ lien }}</code></p>
+  <div class="actions">
+    <a class="bouton" href="/app/{{ copro }}/signalements/affiche.pdf">Imprimer l'affiche du hall</a>
+    <form method="post" action="/app/{{ copro }}/signalements/lien">
+      <button class="secondaire" type="submit">Créer un nouveau lien</button></form>
+  </div>
+  <p class="discret" style="margin-top:.6rem">Un nouveau lien désactive l'ancien : utile si le lien a circulé hors de l'immeuble.
+    {% if not astreintes %}Les numéros d'astreinte de vos prestataires (ascensoriste, plombier) apparaissent sur l'affiche si vous
+    les ajoutez aux contrats de la fiche (champ « telephone_astreinte »).{% endif %}</p>
+</details>
 {% endblock %}

@@ -46,10 +46,11 @@
 </ul>
 
 {% if journal %}
-<h2>Dernières déclarations</h2>
+<details class="replie"><summary>Dernières déclarations</summary>
 <ul class="discret" style="padding-left:1.1rem">
   {% for j in journal %}<li>{{ j.declare_le[:10]|date_fr }} : {{ titres[j.id] }}, {{ ("fait le " ~ (j.fait_le|date_fr)) if j.type == "fait" else ("non concerné : " ~ j.motif) }}</li>{% endfor %}
 </ul>
+</details>
 {% endif %}
 
 <p class="discret">Règles vérifiées le 30/11/2026 auprès de sources officielles ; les textes restent à relire sur Légifrance. Pas un conseil juridique : en cas de doute, l'ADIL de votre département vous renseigne gratuitement.</p>

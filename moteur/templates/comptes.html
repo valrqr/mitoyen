@@ -4,6 +4,15 @@
 <h1>Comptabilité</h1>
 <p class="chapeau">Les comptes se tiennent tout seuls à partir de ce que Mitoyen connaît déjà : appels de fonds, paiements rapprochés, relevé bancaire. Il vous reste à saisir les factures et à expliquer les dépenses du relevé.</p>
 
+<nav class="onglets" aria-label="Parties de la comptabilité">
+  <a href="?vue=a-traiter"{% if vue == "a-traiter" %} aria-current="page"{% endif %}>À traiter{% if a_traiter %} <span class="compte-onglet">{{ a_traiter }}</span>{% endif %}</a>
+  <a href="?vue=balance"{% if vue == "balance" %} aria-current="page"{% endif %}>Balance et comptes</a>
+  <a href="?vue=ouverture"{% if vue == "ouverture" %} aria-current="page"{% endif %}>Soldes d'ouverture{% if not ouverture %} <span class="compte-onglet">à saisir</span>{% endif %}</a>
+</nav>
+
+{% if vue == "a-traiter" %}
+{% if not ouverture %}<div class="a-faire-ici"><h2>À faire d'abord</h2>
+  <p style="margin:0">Saisissez les <a href="?vue=ouverture">soldes d'ouverture</a> : la banque, le fonds de travaux et le compte de chaque copropriétaire au premier jour tenu dans Mitoyen. Les contrôles et la balance en dépendent.</p></div>{% endif %}
 {% set banque = e.balance.get("512") %}
 {% set ft = e.balance.get("105") %}
 <div class="colonnes">
@@ -29,35 +38,6 @@
       <small>{{ "Rien en attente" if not a_affecter else "dans le compte d'attente 471" }}</small></div>
   </aside>
 </div>
-
-<h2 id="ouverture">Soldes d'ouverture</h2>
-{% if ouverture %}
-<p>Comptes repris le {{ ouverture.date|date_fr }} : banque {{ ouverture.banque|euros }}, fonds de travaux {{ ouverture.fonds_travaux|euros }},
-  {{ ouverture.coproprietaires|length }} compte{{ "s" if ouverture.coproprietaires|length > 1 }} de copropriétaire non soldé{{ "s" if ouverture.coproprietaires|length > 1 }}.</p>
-<details class="replie"><summary>Corriger les soldes d'ouverture</summary>
-{% else %}
-<p class="discret">À saisir une fois, au premier jour de la tenue des comptes dans Mitoyen : les montants viennent du dernier exercice approuvé ou de l'état remis par l'ancien syndic. Les opérations antérieures à cette date sont déjà dans ces soldes : Mitoyen ne les compte pas une seconde fois.</p>
-{% endif %}
-<form class="formulaire" method="post" action="/app/{{ copro }}/comptes/ouverture">
-  <div class="champs">
-    <label>Premier jour tenu dans Mitoyen <input type="date" name="date" required value="{{ ouverture.date if ouverture else '' }}"></label>
-    <label>Solde du compte bancaire <input name="banque" inputmode="decimal" placeholder="0,00" value="{{ ouverture.banque if ouverture else '' }}"></label>
-    <label>Fonds de travaux <input name="fonds_travaux" inputmode="decimal" placeholder="0,00" value="{{ ouverture.fonds_travaux if ouverture else '' }}"></label>
-  </div>
-  <fieldset class="soldes-copro">
-    <legend>Compte de chaque copropriétaire : positif s'il doit de l'argent, négatif s'il a payé d'avance, vide s'il est à jour</legend>
-    {% for c in coproprietaires %}
-    <label>{{ c.nom }} <input name="solde_{{ c.id }}" inputmode="decimal" placeholder="0,00"
-      value="{{ ouverture.coproprietaires.get(c.id, '') if ouverture else '' }}"></label>
-    {% endfor %}
-  </fieldset>
-  <label>Factures fournisseurs restant à payer, une par ligne (facultatif)
-    <textarea name="fournisseurs" rows="2" placeholder="Ascenseurs Exemple ; 420,00">{% if ouverture %}{% for n, m in ouverture.fournisseurs.items() %}{{ n }} ; {{ m }}
-{% endfor %}{% endif %}</textarea></label>
-  <div><button type="submit">Enregistrer les soldes d'ouverture</button>
-    <span class="discret">Si les soldes ne s'équilibrent pas, l'écart va au compte d'attente, pour être expliqué plutôt que caché.</span></div>
-</form>
-{% if ouverture %}</details>{% endif %}
 
 <h2 id="depenses">Dépenses du relevé à expliquer</h2>
 {% if a_affecter %}
@@ -146,6 +126,9 @@
 </table>
 {% endif %}
 
+{% endif %}
+
+{% if vue == "balance" %}
 <h2 id="balance">Balance au {{ e.au|date_fr }}</h2>
 {% if classes %}
 <table class="table balance">
@@ -172,4 +155,36 @@
 {% else %}<div class="vide">Pas encore d'écriture : saisissez les soldes d'ouverture ou importez un relevé.</div>{% endif %}
 
 <p class="discret">Aide à la gestion, pas un conseil comptable. Le plan comptable suit l'arrêté du 14 mars 2005 ; avant un usage réel, comparez-le au texte en vigueur sur Légifrance. L'ADIL de votre département renseigne gratuitement.</p>
+{% endif %}
+
+{% if vue == "ouverture" %}
+<h2 id="ouverture">Soldes d'ouverture</h2>
+{% if ouverture %}
+<p>Comptes repris le {{ ouverture.date|date_fr }} : banque {{ ouverture.banque|euros }}, fonds de travaux {{ ouverture.fonds_travaux|euros }},
+  {{ ouverture.coproprietaires|length }} compte{{ "s" if ouverture.coproprietaires|length > 1 }} de copropriétaire non soldé{{ "s" if ouverture.coproprietaires|length > 1 }}.</p>
+<details class="replie"><summary>Corriger les soldes d'ouverture</summary>
+{% else %}
+<p class="discret">À saisir une fois, au premier jour de la tenue des comptes dans Mitoyen : les montants viennent du dernier exercice approuvé ou de l'état remis par l'ancien syndic. Les opérations antérieures à cette date sont déjà dans ces soldes : Mitoyen ne les compte pas une seconde fois.</p>
+{% endif %}
+<form class="formulaire" method="post" action="/app/{{ copro }}/comptes/ouverture">
+  <div class="champs">
+    <label>Premier jour tenu dans Mitoyen <input type="date" name="date" required value="{{ ouverture.date if ouverture else '' }}"></label>
+    <label>Solde du compte bancaire <input name="banque" inputmode="decimal" placeholder="0,00" value="{{ ouverture.banque if ouverture else '' }}"></label>
+    <label>Fonds de travaux <input name="fonds_travaux" inputmode="decimal" placeholder="0,00" value="{{ ouverture.fonds_travaux if ouverture else '' }}"></label>
+  </div>
+  <fieldset class="soldes-copro">
+    <legend>Compte de chaque copropriétaire : positif s'il doit de l'argent, négatif s'il a payé d'avance, vide s'il est à jour</legend>
+    {% for c in coproprietaires %}
+    <label>{{ c.nom }} <input name="solde_{{ c.id }}" inputmode="decimal" placeholder="0,00"
+      value="{{ ouverture.coproprietaires.get(c.id, '') if ouverture else '' }}"></label>
+    {% endfor %}
+  </fieldset>
+  <label>Factures fournisseurs restant à payer, une par ligne (facultatif)
+    <textarea name="fournisseurs" rows="2" placeholder="Ascenseurs Exemple ; 420,00">{% if ouverture %}{% for n, m in ouverture.fournisseurs.items() %}{{ n }} ; {{ m }}
+{% endfor %}{% endif %}</textarea></label>
+  <div><button type="submit">Enregistrer les soldes d'ouverture</button>
+    <span class="discret">Si les soldes ne s'équilibrent pas, l'écart va au compte d'attente, pour être expliqué plutôt que caché.</span></div>
+</form>
+{% if ouverture %}</details>{% endif %}
+{% endif %}
 {% endblock %}

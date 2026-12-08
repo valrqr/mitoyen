@@ -26,8 +26,14 @@
                           ("documents", "/documents", "Documents")] %}
       {% set rubriques = rubriques[:8] + rubriques_extensions + rubriques[8:] %}
       {% if petite_copro %}{% set rubriques = rubriques[:5] + [("consultations", "/consultations", "Consultations")] + rubriques[5:] %}{% endif %}
-      {% for cle, chemin, libelle in rubriques %}
-      <a href="/app/{{ copro }}{{ chemin }}" {% if onglet == cle %}aria-current="page"{% endif %}>{{ icone(icones_rubriques.get(cle, "")) }}{{ libelle }}</a>
+      <a href="/app/{{ copro }}" {% if onglet == "tableau" %}aria-current="page"{% endif %}>{{ icone("dashboard") }}Tableau de bord</a>
+      {% for titre, liste in grouper_rubriques(rubriques) %}
+      <div class="groupe-rubriques" role="group" aria-labelledby="groupe-{{ loop.index }}">
+        <p class="intertitre" id="groupe-{{ loop.index }}">{{ titre }}</p>
+        {% for cle, chemin, libelle in liste %}
+        <a href="/app/{{ copro }}{{ chemin }}" {% if onglet == cle %}aria-current="page"{% endif %}>{{ icone(icones_rubriques.get(cle, "")) }}{{ libelle }}</a>
+        {% endfor %}
+      </div>
       {% endfor %}
     </nav>
     {% endif %}

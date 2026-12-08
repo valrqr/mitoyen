@@ -1557,8 +1557,8 @@ def test_interface_comptabilite():
     r = n.post("/app/mimosas/comptes/ouverture", data={"date": "2026-12-31", "banque": "12 480,50", "fonds_travaux": "8 200",
                                                       "solde_CP03": "150,00", "fournisseurs": "Ascenseurs Exemple ; 420,00"},
                follow_redirects=False)
-    assert r.status_code == 303
-    t = n.get("/app/mimosas/comptes").text
+    assert r.status_code == 303 and r.headers["location"].endswith("/comptes?vue=ouverture")
+    t = n.get("/app/mimosas/comptes", params={"vue": "ouverture"}).text
     assert "ouverture enregistrés" in t and "480,50" in t and "Corriger les soldes d'ouverture" in t
     # Montant illisible : message clair, rien d'enregistré à tort
     t = n.post("/app/mimosas/comptes/ouverture", data={"date": "2026-12-31", "banque": "douze"}).text
@@ -1579,7 +1579,8 @@ def test_interface_comptabilite():
     t = n.get("/app/mimosas/comptes").text
     assert t.count("/comptes/depenses/") == len(ops) - 2
     # La balance tombe juste, et chaque compte ouvre son grand livre
-    assert "Total des débits = total des crédits" in t and "Balance au" in t
+    assert "Total des débits = total des crédits" in t
+    assert "Balance au" in n.get("/app/mimosas/comptes", params={"vue": "balance"}).text
     g = n.get("/app/mimosas/comptes/compte/512")
     assert g.status_code == 200 and "ouverture" in g.text and "<td>AN</td>" in g.text
     assert n.get("/app/mimosas/comptes/compte/4501.CP03").status_code == 200
