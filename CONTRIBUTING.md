@@ -49,4 +49,4 @@ Sans cette phrase, la *pull request* ne pourra pas être intégrée. Elle reste 
 
 ## Questions
 
-Ouvrez une *issue* sur [github.com/valrqr/mitoyen](https://github.com/valrqr/mitoyen).
+Ouvrez une *issue* sur [github.com/valrqr/mitoyen](https://github.com/valrqr/mitoyen). Le code est aussi publié en copie sur [codeberg.org/valrqr/mitoyen](https://codeberg.org/valrqr/mitoyen) ; les *issues* restent sur GitHub pour l'instant.
