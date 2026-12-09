@@ -29,7 +29,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 from . import api as A
 from . import demo
@@ -108,8 +108,9 @@ def icone(nom: str, classe: str = "") -> Markup:
     d = _ICONES.get(nom)
     if not d:
         return Markup("")
-    classes = f"icone {classe}".strip()
-    return Markup(f'<svg class="{classes}" viewBox="0 -960 960 960" aria-hidden="true" focusable="false">'
+    classes = escape(f"icone {classe}".strip())   # le nom de classe ne peut pas sortir de l'attribut
+    # bandit : tracé interne, classe échappée
+    return Markup(f'<svg class="{classes}" viewBox="0 -960 960 960" aria-hidden="true" focusable="false">'  # nosec B704
                   f'<path d="{d}"/></svg>')
 
 

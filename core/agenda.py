@@ -55,7 +55,7 @@ def evenements(alertes: list[dict], ags: list[dict], appels: list[dict], calendr
             continue
         ev.append({"date": date.fromisoformat(a["date"]), "titre": a["titre"], "detail": a["message"],
                    "type": a["type"], "niveau": a["niveau"],
-                   "uid": f"{a['type']}-{hashlib.sha1(a['titre'].encode()).hexdigest()[:10]}"})
+                   "uid": f"{a['type']}-{hashlib.sha1(a['titre'].encode(), usedforsecurity=False).hexdigest()[:10]}"})
     if jour:                                   # à une semaine ou moins, une date à tenir devient urgente
         for e in ev:
             if e["niveau"] == "important" and 0 <= (e["date"] - jour).days <= 7:

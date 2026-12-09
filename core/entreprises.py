@@ -79,7 +79,8 @@ def _get_json(url: str, params: dict, delai: int = 10) -> dict:
     req = urllib.request.Request(f"{url}?{urllib.parse.urlencode(params)}",
                                  headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=delai) as r:
+        # bandit : adresses https fixées dans ce module
+        with urllib.request.urlopen(req, timeout=delai) as r:  # nosec B310
             return json.loads(r.read())
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
         raise SourceIndisponible(str(e))

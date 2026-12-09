@@ -154,7 +154,7 @@ def _identifiants(ops: list[dict]) -> list[str]:
         cle = (o["date"], o["libelle"], o["montant"])
         rang[cle] += 1
         brut = "|".join(cle) + f"|{rang[cle]}"
-        ids.append("OP" + hashlib.sha1(brut.encode()).hexdigest()[:10])
+        ids.append("OP" + hashlib.sha1(brut.encode(), usedforsecurity=False).hexdigest()[:10])
     return ids
 
 

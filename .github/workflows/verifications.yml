@@ -1,0 +1,36 @@
+# Vérifications à chaque envoi et chaque pull request : tests, analyse de sécurité du code,
+# failles connues dans les dépendances. Une coche verte ne certifie pas tout le code :
+# c'est une couche parmi d'autres (relecture humaine, revue de sécurité programmée).
+name: Vérifications
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"   # chaque lundi : aussi le code qui n'a pas bougé, et les nouvelles failles publiées
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dépendances
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r moteur/requirements.txt pytest httpx bandit pip-audit
+      - name: Tests
+        run: python -m pytest -q
+      - name: Analyse de sécurité du code (bandit)
+        run: bandit -q -r core moteur scripts --severity-level medium
+      - name: Failles connues dans les dépendances (pip-audit)
+        run: pip-audit -r moteur/requirements.txt

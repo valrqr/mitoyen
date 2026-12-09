@@ -191,7 +191,8 @@ class Mistral:
         req = urllib.request.Request(self.URL, data=corps, method="POST", headers={
             "Authorization": f"Bearer {self.cle}", "Content-Type": "application/json", "Accept": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=self.delai) as r:
+            # bandit : adresse https fixe (URL)
+            with urllib.request.urlopen(req, timeout=self.delai) as r:  # nosec B310
                 reponse = json.loads(r.read())
         except urllib.error.HTTPError as e:
             raise IAIndisponible(f"Mistral a répondu {e.code} : vérifiez la clé et le modèle")
