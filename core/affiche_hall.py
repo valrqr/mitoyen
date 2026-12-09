@@ -341,3 +341,136 @@ def generer(fiche: dict, r: dict, reglement: dict | None, lien_signalement: str,
     c.showPage()
     c.save()
     return chemin
+
+
+# --------------------------------------------------------------------------- #
+# 3. Les affiches ponctuelles de l'assemblée générale (A4, même dessin)
+# --------------------------------------------------------------------------- #
+MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+           "novembre", "décembre"]
+JOURS_FR = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+MAX_POINTS = 9
+
+
+def _date_longue(d: date) -> str:
+    return f"{JOURS_FR[d.weekday()]} {d.day}{'er' if d.day == 1 else ''} {MOIS_FR[d.month - 1]} {d.year}"
+
+
+def _page_a4(chemin: Path, titre: str):
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas
+
+    from avis_appel import polices
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    c = canvas.Canvas(str(chemin), pagesize=A4)
+    c.setTitle(titre)
+    return c, _Dessin(c, polices(True)), A4[0] / mm, A4[1] / mm
+
+
+def _liste(D, x, y, l, lignes, taille, k, bas):
+    """Une puce par ligne ; s'arrête avant de déborder du cadre. Rend le y atteint."""
+    for t in lignes:
+        if y < bas:
+            break
+        D.c.setFillColorRGB(*ENCRE)
+        D.c.circle((x + 1.5 * k) * D.mm, (y + 1.4 * k) * D.mm, 1.0 * k * D.mm, stroke=0, fill=1)
+        y = D.paragraphe(x + 6 * k, y, l - 6 * k, t, taille) - 2.8 * k
+    return y
+
+
+def generer_avis_ag(fiche: dict, ag: dict, limite_vote: date, chemin: Path) -> Path:
+    """« Avis d'assemblée générale » : à afficher quelques semaines avant, à retirer après."""
+    nom = fiche["copropriete"]["nom"]
+    c, D, larg, haut = _page_a4(chemin, f"{nom} – avis d'assemblée générale")
+    k, m, g = 0.72, 11, 6
+    top = _entete(D, nom, larg, haut, m, k)
+    d = date.fromisoformat(ag["date"])
+    l = larg - 2 * m
+
+    # La date, en grand
+    h1 = 52
+    y1 = top - h1
+    D.cadre(m, y1, l, h1, fond=FOND)
+    D.texte(m + 7, y1 + h1 - 11, ag["titre"], 15, gras=True)
+    D.texte(m + 7, y1 + h1 - 26, _date_longue(d).capitalize(), 26, gras=True)
+    D.texte(m + 7, y1 + h1 - 36, f"à {ag['heure']}", 16, gras=True)
+    D.paragraphe(m + 7, y1 + 8, l - 14, ag["lieu"] + (" · aussi en visioconférence" if ag.get("visio") else ""), 13)
+
+    # Le programme
+    bas = m + 24 + g + 44 + g
+    y2 = y1 - g
+    D.cadre(m, bas, l, y2 - bas)
+    D.texte(m + 7, y2 - 11, "Au programme", 15, gras=True)
+    points = [r["titre"] + (" (information)" if r["majorite"] == "info" else "") for r in ag["resolutions"]]
+    if len(points) > MAX_POINTS:
+        reste = len(points) - MAX_POINTS + 1
+        points = points[:MAX_POINTS - 1] + [f"et {reste} autres points : voir la convocation"]
+    _liste(D, m + 7, y2 - 21, l - 14, points, 12.5, 1, bas + 6)
+
+    # Voter sans venir
+    y3 = m + 24 + g
+    D.cadre(m, y3, l, 44)
+    D.texte(m + 7, y3 + 44 - 11, "Vous ne pouvez pas venir ?", 15, gras=True)
+    yy = D.paragraphe(m + 7, y3 + 44 - 20, l - 14,
+                      "Votez par correspondance avec le formulaire joint à votre convocation : il doit parvenir au "
+                      f"syndic au plus tard le {limite_vote:%d/%m/%Y}.", 12)
+    D.paragraphe(m + 7, yy - 1, l - 14, "Vous pouvez aussi donner pouvoir à la personne de votre choix pour vous "
+                 "représenter.", 12)
+
+    _syndic(D, m, m, l, 24, syndic_de(fiche), k)
+    D.texte(larg / 2, 5, "À retirer après l'assemblée. Préparée avec Mitoyen.", 6.5, couleur=GRIS, centre=True)
+    c.showPage()
+    c.save()
+    return chemin
+
+
+def generer_decisions_ag(fiche: dict, ag: dict, resultats: list[dict], chemin: Path) -> Path:
+    """« Ce qu'a décidé l'assemblée » : adopté ou rejeté, jamais qui a voté quoi. À afficher un mois environ."""
+    nom = fiche["copropriete"]["nom"]
+    c, D, larg, haut = _page_a4(chemin, f"{nom} – décisions de l'assemblée générale")
+    k, m, g = 0.72, 11, 6
+    top = _entete(D, nom, larg, haut, m, k)
+    d = date.fromisoformat(ag["date"])
+    l = larg - 2 * m
+    votes = [r for r in resultats if not r.get("information")]
+
+    h1 = 30
+    y1 = top - h1
+    D.cadre(m, y1, l, h1, fond=FOND)
+    D.texte(m + 7, y1 + h1 - 12, "Ce qu’a décidé l’assemblée", 20, gras=True)
+    D.texte(m + 7, y1 + 8, f"{ag['titre']} du {_date_longue(d)}", 13)
+
+    bas = m + 24 + g + 34 + g
+    y2 = y1 - g
+    D.cadre(m, bas, l, y2 - bas)
+    y = y2 - 13
+    lc = l - 14 - 30
+    for r in votes:
+        if y < bas + 8:
+            D.texte(m + 7, y, "et d’autres décisions : voir le procès-verbal", 11, couleur=GRIS)
+            break
+        verdict = "Adopté" if r["adoptee"] else "Rejeté"
+        D.texte(m + 7 + lc + 4, y, verdict, 12.5, gras=True, couleur=ENCRE if r["adoptee"] else GRIS)
+        y = D.paragraphe(m + 7, y, lc, f"{r['num']}. {r['titre']}", 12.5) - 1.5
+        D.c.setStrokeColorRGB(0.85, 0.85, 0.83)
+        D.c.setLineWidth(0.5)
+        D.c.line((m + 7) * D.mm, (y + 1.5) * D.mm, (m + l - 7) * D.mm, (y + 1.5) * D.mm)
+        y -= 5
+    if not votes:
+        D.texte(m + 7, y, "Aucune résolution soumise au vote.", 12.5, couleur=GRIS)
+
+    y3 = m + 24 + g
+    D.cadre(m, y3, l, 34)
+    D.texte(m + 7, y3 + 34 - 11, "Et maintenant ?", 15, gras=True)
+    D.paragraphe(m + 7, y3 + 34 - 20, l - 14,
+                 "Le procès-verbal complet est envoyé dans le mois aux copropriétaires absents ou opposants ; "
+                 "chacun peut le demander au syndic. Ceux qui ont voté contre ou n’étaient pas représentés "
+                 "disposent de deux mois après sa notification pour contester une décision.", 11)
+
+    _syndic(D, m, m, l, 24, syndic_de(fiche), k)
+    D.texte(larg / 2, 5, "Sans vote nominatif. À afficher environ un mois. Préparée avec Mitoyen.", 6.5,
+            couleur=GRIS, centre=True)
+    c.showPage()
+    c.save()
+    return chemin

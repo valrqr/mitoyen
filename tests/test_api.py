@@ -647,14 +647,19 @@ def test_ag_de_bout_en_bout():
     assert f["voix_presentes_representees"] + f["voix_correspondance"] + f["voix_absentes"] == 10000
     assert c.get(f"{base}/feuille-presence.pdf", headers=H).content[:4] == b"%PDF"
 
-    # PV impossible avant le dépouillement
+    # PV impossible avant le dépouillement ; l'affiche du hall est alors l'avis d'assemblée
     assert c.get(f"{base}/pv.pdf", headers=H).status_code == 409
+    from pypdf import PdfReader
+    avis = PdfReader(io.BytesIO(c.get(f"{base}/affiche.pdf", headers=H).content)).pages[0].extract_text()
+    assert "Au programme" in avis and "Vous ne pouvez pas venir" in avis
 
     # Dépouillement : résolution 7 amendée → le « pour » par correspondance de CP08 devient défaillant
     dep = c.post(f"{base}/depouillement", headers=H, json={
         "votes": {"2": {"contre": ["CP14", "CP06"], "abstention": ["CP02"]}, "7": {"contre": ["CP05"]}},
         "amendees": [7]}).json()
     r2, r5, r6, r7 = (dep["resolutions"][i] for i in (1, 4, 5, 6))
+    decisions = PdfReader(io.BytesIO(c.get(f"{base}/affiche.pdf", headers=H).content)).pages[0].extract_text()
+    assert "a décidé" in decisions and "Adopté" in decisions and "CP14" not in decisions and "Martin" not in decisions
     assert r2["decompte"]["contre"] == 1450 + 1260 + 450 and r2["adoptee"]                # CP14, SCI, CP08 (VPC)
     assert [p["id"] for p in r5["formulaires_sans_choix"]] == ["CP08"]                 # case laissée vide
     assert r6["information"] and r6["adoptee"] is None and r6["decompte"] is None        # présentation du plan

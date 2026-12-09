@@ -236,7 +236,12 @@ def resolutions_depuis_dossier(dossier: dict, majorite: str = "24") -> list[dict
     """Une résolution par devis d'un dossier de travaux (votées dans l'ordre, la
     première adoptée l'emporte)."""
     import travaux
-    return [{"titre": f"{dossier['titre']} : devis {d['id']} de {d['entreprise']} ({travaux.montant_ttc(d)} € TTC)",
+    from avis_appel import euros, euros_rond
+
+    def montant(d):                        # « 3 058 € TTC », centimes seulement s'il y en a
+        m = travaux.montant_ttc(d)
+        return (euros_rond(m) if m == m.to_integral_value() else euros(m)) + " TTC"
+    return [{"titre": f"{dossier['titre']} : devis {d['id']} de {d['entreprise']} ({montant(d)})",
              "majorite": majorite, "cle": dossier["cle"], "dossier": dossier["id"], "devis": d["id"],
              "montant": str(travaux.montant_ttc(d)), "echeances": 1}
             for d in sorted(dossier["devis"], key=lambda d: travaux.montant_ttc(d))]

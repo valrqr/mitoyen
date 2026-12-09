@@ -40,6 +40,7 @@ Routes :
     GET  /copros/{copro}/ag/{ag}/formulaires/{id}           formulaire de vote par correspondance pré-rempli (PDF)
     GET  /copros/{copro}/ag/{ag}/votre-part/{id}            ce que chaque résolution coûterait à ce copropriétaire (PDF)
     GET  /copros/{copro}/ag/{ag}/en-bref/{id}               « L'AG en bref » : une page, avant l'AG ou après le dépouillement
+    GET  /copros/{copro}/ag/{ag}/affiche.pdf                affiche du hall : avis avant l'AG, décisions après le dépouillement
     POST /copros/{copro}/ag/{ag}/convocations               toutes les convocations : lettre, documents de chacun, pièces jointes
     GET  /copros/{copro}/ag/{ag}/echeances/{id}.ics         échéances des dépenses adoptées, pour l'agenda
     PUT  /copros/{copro}/ag/{ag}/correspondance/{id}        enregistre un formulaire reçu (refusé hors délai)
@@ -697,6 +698,22 @@ def ag_en_bref(copro: str = Copro, ag_id: str = AgId, cid: str = Coproprietaire)
     sortie.mkdir(parents=True, exist_ok=True)
     nom = f"ag_en_bref_{'apres' if dep else 'avant'}_{cid}.pdf"
     chemin = ag_bref.generer_pdf(fiche, a, cid, sortie / nom, dep)
+    return FileResponse(chemin, media_type="application/pdf", filename=chemin.name)
+
+
+@app.get("/copros/{copro}/ag/{ag_id}/affiche.pdf", dependencies=[Depends(verifier_cle)])
+def ag_affiche(copro: str = Copro, ag_id: str = AgId, au: date | None = Query(None)) -> FileResponse:
+    """L'affiche de l'AG pour le hall : l'avis avant la réunion, les décisions après le dépouillement
+    (adopté ou rejeté, jamais qui a voté quoi)."""
+    fiche, a = fiche_de(copro), ag_de(copro, ag_id)
+    sortie = DOSSIER_SORTIE / copro / "ag" / ag_id
+    dep = _depouillement(fiche, a)
+    if dep:
+        chemin = affiche_hall.generer_decisions_ag(fiche, a, dep["resolutions"], sortie / "affiche_decisions.pdf")
+    else:
+        cal = assemblee.calendrier(fiche, a, au or date.today())
+        chemin = affiche_hall.generer_avis_ag(fiche, a, date.fromisoformat(cal["limite_correspondance"]),
+                                              sortie / "affiche_avis.pdf")
     return FileResponse(chemin, media_type="application/pdf", filename=chemin.name)
 
 

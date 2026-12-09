@@ -58,6 +58,10 @@
     </div>
     {% endif %}
 
+    <h3 id="affiche">Affiche pour le hall</h3>
+    <a class="bouton secondaire" href="/copros/{{ copro }}/ag/{{ a.id }}/affiche.pdf?au={{ jour.isoformat() }}" target="_blank">{{ "Ce qu'a décidé l'assemblée" if a.depouillement else "Avis d'assemblée générale" }}</a>
+    <p class="discret" style="margin:.4rem 0 0">{{ "Adopté ou rejeté, sans vote nominatif : à afficher environ un mois." if a.depouillement else "Date, programme et comment voter sans venir : à afficher dès l'envoi des convocations, à retirer après la réunion." }}</p>
+
     <h3>Documents</h3>
     <div style="display:grid;gap:.5rem">
       {% for libelle, chemin in liens_ag_extensions %}<a class="bouton" href="/app/{{ copro }}/ag/{{ a.id }}{{ chemin }}">{{ libelle }}</a>{% endfor %}

@@ -302,6 +302,19 @@ def tableau_de_bord(request: Request, copro: str, mois: str | None = None):
                                       "formulaire de vote par correspondance.",
                             "lien": f"/app/{copro}/ag/{ag['id']}",
                             "niveau": "urgent" if (limite - jour).days <= 7 else "important"})
+    # Les affiches ponctuelles de l'AG : l'avis quand partent les convocations, les décisions juste après
+    for x in A.assemblee.lister_ag(A.DOSSIER_DATA, copro):
+        dx, ecart = date.fromisoformat(x["date"]), (date.fromisoformat(x["date"]) - jour).days
+        if not x["depouillee"] and 7 <= ecart <= 35:
+            a_faire.append({"texte": "Afficher l'avis d'assemblée dans le hall",
+                            "detail": f"Pour l'AG du {date_fr(dx)} : date, programme et comment voter sans venir. "
+                                      "À retirer après la réunion.", "lien": f"/app/{copro}/ag/{x['id']}#affiche",
+                            "niveau": "", "date": dx})
+        elif x["depouillee"] and -14 <= ecart <= 0:
+            a_faire.append({"texte": "Afficher les décisions de l'assemblée dans le hall",
+                            "detail": f"AG du {date_fr(dx)} : adopté ou rejeté, sans vote nominatif. "
+                                      "À laisser environ un mois.", "lien": f"/app/{copro}/ag/{x['id']}#affiche",
+                            "niveau": ""})
     for a in _appels(fiche, copro):
         if a["statut"] != "valide" and 0 <= (a["date"] - jour).days <= 45:
             a_faire.append({"texte": f"Appel de fonds du {a['trimestre']}{'er' if a['trimestre'] == 1 else 'e'} "
