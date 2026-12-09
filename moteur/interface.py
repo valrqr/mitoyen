@@ -1013,6 +1013,21 @@ async def reglement_enregistrer(request: Request, copro: str):
 # --------------------------------------------------------------------------- #
 # Documents
 # --------------------------------------------------------------------------- #
+@routeur.post("/{copro}/documents/affiche")
+async def documents_reglages_affiche(request: Request, copro: str):
+    exiger(request, copro)
+    f = await request.form()
+    try:
+        A.affiche_hall.enregistrer(A.DOSSIER_DATA, copro,
+                                   {cle: f.getlist(cle) for cle, _ in A.affiche_hall.COLLECTES}, f.getlist("menage"),
+                                   str(f.get("consigne_bacs", "")), str(f.get("encombrants", "")),
+                                   [str(x) for x in f.getlist("regles")] if f.get("regles_envoyees") else None)
+    except A.affiche_hall.ReglagesInvalides as e:
+        return retour(f"/app/{copro}/documents?sujet=hall#sujet", f"Réglages non enregistrés : {e}", request)
+    return retour(f"/app/{copro}/documents?sujet=hall#sujet", "Réglages enregistrés : ils figurent sur la "
+                  "prochaine affiche imprimée.", request)
+
+
 SUJETS_DOCUMENTS = {
     "hall": ("campaign", "Afficher dans le hall", "Affiches pour les parties communes"),
     "copropriete": ("description", "Présenter la copropriété", "Fiche synthétique, plan de travaux, bulletin de santé"),
@@ -1049,6 +1064,11 @@ def documents_page(request: Request, copro: str, sujet: str | None = None):
                 telechargement=request.session.pop("telechargement", None),
                 mt=reg, mt_actives=len(A.meubles_tourisme.actives(reg, jour)),
                 eligibilite=A.meubles_tourisme.eligibilite(fiche), a_faire_docs=a_faire,
+                affiche=(aff := A.affiche_hall.reglages(A.DOSSIER_DATA, copro)), collectes=A.affiche_hall.COLLECTES,
+                jours_semaine=A.affiche_hall.JOURS,
+                regles_dispo=A.affiche_hall.regles_disponibles(reglement),
+                regles_cochees=[x["cle"] for x in A.affiche_hall.regles_choisies(reglement, aff)],
+                max_regles=A.affiche_hall.MAX_REGLES, themes_reglement=A.reglement.THEMES,
                 sujets=SUJETS_DOCUMENTS, sujet=sujet if sujet in SUJETS_DOCUMENTS else None)
 
 

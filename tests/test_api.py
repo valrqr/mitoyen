@@ -773,12 +773,18 @@ def test_papier_affiche_a4_a3():
     from pypdf import PdfReader
     import io
     a4 = c.get("/copros/mimosas/affiche.pdf", params={"au": "2027-03-01"}, headers=H)
-    a3 = c.get("/copros/mimosas/affiche.pdf", params={"au": "2027-03-01", "format": "A3"}, headers=H)
-    assert a4.status_code == a3.status_code == 200
-    l4 = float(PdfReader(io.BytesIO(a4.content)).pages[0].mediabox.width)
-    l3 = float(PdfReader(io.BytesIO(a3.content)).pages[0].mediabox.width)
-    assert round(l4) == 595 and round(l3) == 842                                     # A4 puis A3 (en points)
+    assert a4.status_code == 200 and round(float(PdfReader(io.BytesIO(a4.content)).pages[0].mediabox.width)) == 595
+    # L'A3 commun n'existe qu'avec un meublé de tourisme déclaré (aucun à cette date)
+    assert c.get("/copros/mimosas/affiche.pdf", params={"au": "2027-03-01", "format": "A3"}, headers=H).status_code == 409
+    # Les réglages : jours de collecte et de ménage en tête de l'affiche
+    r = c.put("/copros/mimosas/affiche/reglages", headers=H, json={
+        "collectes": {"ordures": ["jeudi", "lundi"], "tri": ["mercredi"]}, "menage": ["mardi"],
+        "consigne_bacs": "Sortir les bacs la veille au soir."})
+    assert r.status_code == 200 and r.json()["collectes"]["ordures"] == ["lundi", "jeudi"]
+    assert c.put("/copros/mimosas/affiche/reglages", headers=H, json={"menage": ["lundy"]}).status_code == 422
+    a4 = c.get("/copros/mimosas/affiche.pdf", params={"au": "2027-03-01"}, headers=H)
     texte = PdfReader(io.BytesIO(a4.content)).pages[0].extract_text()
+    assert "Chaque semaine" in texte and "Ménage" in texte and "Sortir les bacs" in texte
     assert "Votre syndic" in texte and "Durand Camille" in texte
     autres = [x["nom"] for x in FICHE["coproprietaires"] if x["id"] != "CP03"]
     assert not any(nom in texte for nom in autres) and "Votre part" not in texte    # rien de personnel
@@ -2048,3 +2054,24 @@ def test_calendrier_du_tableau_de_bord_et_abonnement_ics():
     assert [l for l in ics2.split("\r\n") if l.startswith("UID:")] == uids      # stables d'une lecture à l'autre
     agenda.partager(A.DOSSIER_DATA, "mimosas", False)
     assert c.get(f"/agenda/mimosas/{r['jeton']}.ics").status_code == 404
+
+
+def test_page_de_signalement_en_anglais_si_meuble_de_tourisme(monkeypatch):
+    """Anglais seulement s'il y a un meublé de tourisme : d'après la langue du téléphone ou le lien de la page."""
+    import sys as _s
+    _s.path.insert(0, str(Path(__file__).resolve().parent.parent / "core"))
+    import signalements as S
+    from moteur import api as A
+    jeton = S.jeton(A.DOSSIER_DATA, "mimosas")
+    url = f"/signaler/mimosas/{jeton}"
+    monkeypatch.setattr(A, "signalement_bilingue", lambda copro: False)
+    t = c.get(url, headers={"Accept-Language": "en-GB,en;q=0.9"}).text
+    assert "Signaler un problème" in t and "Report a problem" not in t and "?lang=" not in t
+    monkeypatch.setattr(A, "signalement_bilingue", lambda copro: True)
+    t = c.get(url, headers={"Accept-Language": "en-GB,en;q=0.9"}).text
+    assert '<html lang="en">' in t and "Report a problem" in t and "Gas smell or leak" in t and "?lang=fr" in t
+    t = c.get(url, params={"lang": "fr"}, headers={"Accept-Language": "en-GB"}).text
+    assert "Signaler un problème" in t and "?lang=en" in t
+    # Une erreur de saisie reste en anglais
+    r = c.post(url, data={"categorie": "fuite", "niveau": "genant", "lieu": "", "description": "x", "langue": "en"})
+    assert r.status_code == 422 and "Please say where the problem is." in r.text

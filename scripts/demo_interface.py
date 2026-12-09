@@ -26,6 +26,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "core"))
 
+import affiche_hall  # noqa: E402
 import ag as assemblee  # noqa: E402
 import avis_appel  # noqa: E402
 import banque  # noqa: E402
@@ -80,6 +81,11 @@ def main() -> None:
     a = assemblee.creer_ag(data, "mimosas", fiche, date(2027, 6, 12), "10h", "Salle commune, rez-de-chaussée", odj,
                            aujourd_hui=date(2027, 5, 1))
     meubles_tourisme.marquer_inscrites(data, "mimosas", pt["_declarations"], a["id"])
+
+    # Les réglages de l'affiche du hall : collectes et ménage
+    affiche_hall.enregistrer(data, "mimosas", {"ordures": ["lundi", "jeudi"], "tri": ["mercredi"], "verre": ["vendredi"]},
+                             ["mardi"], "Sortir les bacs la veille au soir, les rentrer après le passage.",
+                             "Sur rendez-vous auprès de la mairie.")
     # Le règlement en clair, tel que l'IA le rédige à partir du règlement fictif (citations vérifiées)
     r = reglement.importer(data, "mimosas", (RACINE / "exemples" / "reglement" / "reglement_mimosas.pdf").read_bytes(),
                            "reglement_mimosas.pdf", date(2027, 4, 2))

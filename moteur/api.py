@@ -51,7 +51,8 @@ Routes :
     GET  /copros/{copro}/coproprietaires/{id}/mandat-sepa.pdf   mandat de prélèvement papier pré-rempli
     GET  /copros/{copro}/travaux/{id}/sondages/{s}/bulletins/{cp}   bulletin de sondage papier (PDF)
     POST /copros/{copro}/travaux/{id}/sondages/{s}/bulletins/{cp}   saisie d'un bulletin papier reçu
-    GET  /copros/{copro}/affiche.pdf?format=A4|A3&au=       affiche du hall, sans donnée personnelle
+    GET  /copros/{copro}/affiche.pdf?format=A4|A3&au=       affiche permanente du hall ; A3 si meublé de tourisme
+    PUT  /copros/{copro}/affiche/reglages                   jours de collecte, ménage, consignes de l'affiche du hall
     POST /copros/{copro}/appels/{exercice}/T{n}/lot-postal  PDF prêt à imprimer + manifeste des courriers
     GET  /copros/{copro}/envois?document=                   registre des envois (recommandés, notifications)
     POST /copros/{copro}/envois                             inscrit un envoi au registre
@@ -116,6 +117,7 @@ import ag as assemblee  # noqa: E402
 import papier  # noqa: E402
 import convocation  # noqa: E402
 import agenda  # noqa: E402
+import affiche_hall  # noqa: E402
 import plan_travaux  # noqa: E402
 import vente  # noqa: E402
 import banque  # noqa: E402
@@ -861,12 +863,35 @@ def saisir_bulletin(corps: BulletinRecu, copro: str = Copro, dossier_id: str = D
 
 @app.get("/copros/{copro}/affiche.pdf", dependencies=[Depends(verifier_cle)])
 def affiche(copro: str = Copro, format: str = Query("A4", pattern="^A[34]$"), au: date | None = Query(None)) -> FileResponse:
+    """L'affiche permanente du hall : semaine de l'immeuble, signalements, règles de vie, syndic.
+    A3 paysage seulement avec au moins un meublé de tourisme (le rappel aux voyageurs s'y ajoute)."""
     fiche = fiche_de(copro)
     jour = au or date.today()
+    n_meubles = len(meubles_tourisme.actives(meubles_tourisme.charger(DOSSIER_DATA, copro), jour))
+    if format == "A3" and not n_meubles:
+        raise HTTPException(409, "L'affiche A3 n'est proposée qu'avec au moins un meublé de tourisme déclaré")
     sortie = DOSSIER_SORTIE / copro / "papier"
-    sortie.mkdir(parents=True, exist_ok=True)
-    return _pdf(papier.generer_affiche(fiche, DOSSIER_DATA, copro, sortie / f"affiche_{jour:%Y-%m}_{format}.pdf",
-                                       jour, format))
+    return _pdf(affiche_hall.generer(fiche, affiche_hall.reglages(DOSSIER_DATA, copro),
+                                     reglement.valide(DOSSIER_DATA, copro), lien_signalement(copro), n_meubles,
+                                     sortie / f"affiche_hall_{format}.pdf", format))
+
+
+class ReglagesAffiche(BaseModel):
+    collectes: dict[str, list[str]] = Field(default_factory=dict, description="ordures, tri, verre : jours de collecte")
+    menage: list[str] = Field(default_factory=list, description="Jours de passage du ménage")
+    consigne_bacs: str = Field("", max_length=200)
+    encombrants: str = Field("", max_length=200)
+    regles: list[str] | None = Field(None, description="Règles affichées (« theme:rang ») ; absent : choix par défaut")
+
+
+@app.put("/copros/{copro}/affiche/reglages", dependencies=[Depends(verifier_cle)])
+def api_reglages_affiche(corps: ReglagesAffiche, copro: str = Copro) -> dict:
+    fiche_de(copro)
+    try:
+        return affiche_hall.enregistrer(DOSSIER_DATA, copro, corps.collectes, corps.menage, corps.consigne_bacs,
+                                        corps.encombrants, corps.regles)
+    except affiche_hall.ReglagesInvalides as e:
+        raise HTTPException(422, str(e))
 
 
 @app.post("/copros/{copro}/appels/{exercice}/T{trimestre}/lot-postal", dependencies=[Depends(verifier_cle)])
@@ -1569,15 +1594,46 @@ def lien_signalement(copro: str) -> str:
     return f"{URL_PUBLIQUE}/signaler/{copro}/{signalements.jeton(DOSSIER_DATA, copro)}"
 
 
+# La page de signalement en anglais, quand l'immeuble compte un meublé de tourisme
+MESSAGES_SIGNALEMENT_EN = {
+    "Merci, votre signalement est arrivé chez le syndic.": "Thank you, your report has reached the building manager.",
+    "Indiquez où se trouve le problème.": "Please say where the problem is.",
+    "Décrivez ce que vous avez constaté.": "Please describe what you noticed.",
+    "Choisissez une catégorie.": "Please choose a category.",
+    "La photo dépasse 8 Mo.": "The photo is larger than 8 MB.",
+    "Le fichier joint n'est pas une photo lisible (JPEG, PNG ou WebP).": "The file is not a readable photo (JPEG, PNG or WebP).",
+    "Trop de signalements aujourd’hui : réessayez demain ou prévenez le syndic par sa boîte aux lettres.":
+        "Too many reports today: please try again tomorrow, or leave a note in the building manager’s letterbox.",
+}
+
+
+def signalement_bilingue(copro: str) -> bool:
+    return bool(meubles_tourisme.actives(meubles_tourisme.charger(DOSSIER_DATA, copro), date.today()))
+
+
+def langue_signalement(copro: str, demandee: str | None, accept_language: str | None) -> str:
+    """Anglais seulement si l'immeuble compte un meublé de tourisme : choisi par le lien de la page,
+    sinon d'après la langue du téléphone."""
+    if not signalement_bilingue(copro):
+        return "fr"
+    if demandee in ("fr", "en"):
+        return demandee
+    return "fr" if (accept_language or "fr").strip().lower().startswith("fr") else "en"
+
+
 def _page_signaler(copro: str, message: str | None = None, erreur: str | None = None, saisie: dict | None = None,
-                   statut: int = 200) -> HTMLResponse:
+                   statut: int = 200, langue: str = "fr") -> HTMLResponse:
     fiche = fiche_de(copro)
     donnees = signalements.charger(DOSSIER_DATA, copro)
+    if langue == "en":
+        message = MESSAGES_SIGNALEMENT_EN.get(message, message) if message else message
+        erreur = MESSAGES_SIGNALEMENT_EN.get(erreur, erreur) if erreur else erreur
     html = page_signalement.page_signaler(
         fiche["copropriete"]["nom"], signalements.CATEGORIES, signalements.NIVEAUX,
         signalements.URGENCES + signalements.astreintes(fiche), signalements.vue_publique(donnees),
-        message, erreur, saisie, absence.avis_voisins(absence.charger(DOSSIER_DATA, copro), date.today()))
-    return HTMLResponse(html, status_code=statut, headers={"Cache-Control": "no-store"})
+        message, erreur, saisie, absence.avis_voisins(absence.charger(DOSSIER_DATA, copro), date.today()),
+        langue, signalement_bilingue(copro))
+    return HTMLResponse(html, status_code=statut, headers={"Cache-Control": "no-store", "Vary": "Accept-Language"})
 
 
 def lien_bulletin(copro: str) -> str | None:
@@ -1742,16 +1798,21 @@ def voter_consultation(copro: str = Copro, cid: str = PathParam(..., pattern=r"^
 
 
 @app.get("/signaler/{copro}/{jeton}", response_class=HTMLResponse, include_in_schema=False)
-def page_signaler(copro: str = Copro, jeton: str = Jeton, envoye: int = 0):
+def page_signaler(request: Request, copro: str = Copro, jeton: str = Jeton, envoye: int = 0,
+                  lang: str | None = Query(None, pattern="^(fr|en)$")):
     if copro not in lister_copros() or not signalements.jeton_valide(DOSSIER_DATA, copro, jeton):
         return HTMLResponse(page_signalement.page_lien_invalide(), status_code=404)
+    langue = langue_signalement(copro, lang, request.headers.get("accept-language"))
     if not envoye:
-        return _page_signaler(copro)
+        return _page_signaler(copro, langue=langue)
     a = absence.charger(DOSSIER_DATA, copro)
     if absence.en_cours(a, date.today()):
+        if langue == "en":
+            return _page_signaler(copro, "Thank you, your report is recorded. The building manager will deal with it "
+                                         f"on returning, on {absence.retour(a):%d/%m/%Y}.", langue=langue)
         return _page_signaler(copro, "Merci, votre signalement est enregistré. Le syndic le traitera à son retour, le "
                                      f"{absence.retour(a):%d/%m/%Y}.")
-    return _page_signaler(copro, "Merci, votre signalement est arrivé chez le syndic.")
+    return _page_signaler(copro, "Merci, votre signalement est arrivé chez le syndic.", langue=langue)
 
 
 def lien_releve(copro: str) -> str | None:
@@ -1851,26 +1912,28 @@ async def envoyer_signalement(copro: str = Copro, jeton: str = Jeton,
                               categorie: str = Form("", max_length=20), niveau: str = Form("genant", max_length=10),
                               lieu: str = Form("", max_length=400), description: str = Form("", max_length=6000),
                               contact: str = Form("", max_length=400), site_web: str = Form("", max_length=200),
-                              photo: UploadFile | None = File(None)):
+                              langue: str = Form("fr", max_length=2), photo: UploadFile | None = File(None)):
     if copro not in lister_copros() or not signalements.jeton_valide(DOSSIER_DATA, copro, jeton):
         return HTMLResponse(page_signalement.page_lien_invalide(), status_code=404)
+    langue = langue_signalement(copro, langue, None)
+    suite = f"/signaler/{copro}/{jeton}?envoye=1" + ("&lang=en" if langue == "en" else "")
     saisie = {"categorie": categorie, "niveau": niveau, "lieu": lieu, "description": description, "contact": contact}
     if site_web:                                        # champ piège : rempli seulement par les robots
-        return Response(status_code=303, headers={"Location": f"/signaler/{copro}/{jeton}?envoye=1"})
+        return Response(status_code=303, headers={"Location": suite})
     aujourdhui_iso = date.today().isoformat()
     du_jour = sum(1 for x in signalements.charger(DOSSIER_DATA, copro)["signalements"]
                   if x["cree_le"].startswith(aujourdhui_iso))
     if du_jour >= MAX_SIGNALEMENTS_PAR_JOUR:
         return _page_signaler(copro, erreur="Trop de signalements aujourd’hui : réessayez demain ou prévenez le syndic "
-                                            "par sa boîte aux lettres.", saisie=saisie, statut=429)
+                                            "par sa boîte aux lettres.", saisie=saisie, statut=429, langue=langue)
     contenu = None
     if photo is not None and photo.filename:
         contenu = await photo.read(signalements.TAILLE_MAX_PHOTO + 1)
     try:
         signalements.creer(DOSSIER_DATA, copro, categorie, lieu, description, niveau, contact, contenu or None)
     except signalements.SignalementInvalide as e:
-        return _page_signaler(copro, erreur=str(e), saisie=saisie, statut=422)
-    return Response(status_code=303, headers={"Location": f"/signaler/{copro}/{jeton}?envoye=1"})
+        return _page_signaler(copro, erreur=str(e), saisie=saisie, statut=422, langue=langue)
+    return Response(status_code=303, headers={"Location": suite})
 
 
 @app.get("/vote/{copro}/{dossier_id}/{sid}/{jeton}", response_class=HTMLResponse, include_in_schema=False)

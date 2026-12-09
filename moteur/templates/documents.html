@@ -21,11 +21,49 @@
 <section id="sujet" class="sujet-detail" aria-labelledby="titre-sujet">
 <h2 id="titre-sujet">{{ sujets[sujet][1] }}</h2>
 {% if sujet == "hall" %}
+<p style="margin-top:0">L'affiche permanente : la semaine de l'immeuble, le QR code des signalements, les règles de vie
+  en commun et le contact du syndic. Elle se fait une fois, et se refait seulement si un réglage change. L'assemblée et
+  les travaux ont leurs propres affiches, au moment voulu.</p>
 <div class="actions">
-  <a class="bouton secondaire" href="/copros/{{ copro }}/affiche.pdf?format=A4&au={{ jour.isoformat() }}" target="_blank">Affiche du hall (A4)</a>
-  <a class="bouton secondaire" href="/copros/{{ copro }}/affiche.pdf?format=A3&au={{ jour.isoformat() }}" target="_blank">Affiche du hall (A3)</a>
-  {% if mt %}<a class="bouton secondaire" href="/copros/{{ copro }}/meubles-tourisme/affichage.pdf?au={{ jour.isoformat() }}" target="_blank">Information meublés de tourisme</a>{% endif %}
+  <a class="bouton" href="/copros/{{ copro }}/affiche.pdf?format=A4&au={{ jour.isoformat() }}" target="_blank">Affiche du hall (A4)</a>
+  {% if mt_actives %}<a class="bouton secondaire" href="/copros/{{ copro }}/affiche.pdf?format=A3&au={{ jour.isoformat() }}" target="_blank">Affiche du hall (A3)</a>{% endif %}
 </div>
+{% if mt_actives %}<p class="discret">L'immeuble compte un meublé de tourisme : l'affiche ajoute le rappel aux voyageurs et passe les signalements en anglais. Le grand format A3 est proposé pour être lu de loin.</p>{% endif %}
+
+<form method="post" action="/app/{{ copro }}/documents/affiche" class="formulaire reglages-affiche" style="margin-top:1.4rem;max-width:52rem">
+  <h3 style="margin:0">Réglages de l'affiche{% if not affiche.renseigne %} <span class="niveau">à renseigner</span>{% endif %}</h3>
+  <p class="discret" style="margin:0">Cochez les jours de passage.</p>
+  <table class="table jours-affiche">
+    <thead><tr><th></th>{% for j in jours_semaine %}<th scope="col">{{ j[:3]|capitalize }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for cle, libelle in collectes %}
+    <tr><th scope="row">{{ libelle }}</th>{% for j in jours_semaine %}<td><input type="checkbox" name="{{ cle }}" value="{{ j }}" aria-label="{{ libelle }}, {{ j }}" {% if j in affiche.collectes[cle] %}checked{% endif %}></td>{% endfor %}</tr>
+    {% endfor %}
+    <tr><th scope="row">Ménage des parties communes</th>{% for j in jours_semaine %}<td><input type="checkbox" name="menage" value="{{ j }}" aria-label="Ménage, {{ j }}" {% if j in affiche.menage %}checked{% endif %}></td>{% endfor %}</tr>
+    </tbody>
+  </table>
+  <label>Consigne pour les bacs (facultatif)
+    <input type="text" name="consigne_bacs" maxlength="200" value="{{ affiche.consigne_bacs }}" placeholder="Sortir les bacs la veille au soir, les rentrer après le passage"></label>
+  <label>Encombrants (facultatif)
+    <input type="text" name="encombrants" maxlength="200" value="{{ affiche.encombrants }}" placeholder="Sur rendez-vous auprès de la mairie"></label>
+
+  <fieldset class="regles-affiche">
+    <legend>Règles de vie affichées ({{ max_regles }} au plus)</legend>
+    {% if regles_dispo %}
+    <input type="hidden" name="regles_envoyees" value="1">
+    {% set theme = namespace(v=None) %}
+    {% for x in regles_dispo %}
+      {% if x.theme != theme.v %}{% set theme.v = x.theme %}<p class="discret theme-regle">{{ themes_reglement.get(x.theme, x.theme) }}</p>{% endif %}
+      <label class="case"><input type="checkbox" name="regles" value="{{ x.cle }}" {% if x.cle in regles_cochees %}checked{% endif %}>
+        <span>{{ x.regle }}{% if x.articles %} <span class="discret">(art. {{ x.articles|join(", ") }})</span>{% endif %}</span></label>
+    {% endfor %}
+    {% else %}
+    <p class="discret" style="margin:0">Elles viennent de la version en clair du règlement, une fois validée :
+      <a href="?sujet=reglement#sujet">le règlement en clair</a>.</p>
+    {% endif %}
+  </fieldset>
+  <button type="submit">Enregistrer les réglages</button>
+</form>
 {% elif sujet == "copropriete" %}
 <div class="actions">
   <a class="bouton secondaire" href="/copros/{{ copro }}/fiche-synthetique.pdf?au={{ jour.isoformat() }}" target="_blank">Fiche synthétique</a>
