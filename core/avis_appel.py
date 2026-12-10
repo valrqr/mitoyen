@@ -52,7 +52,6 @@ ORANGE_HTML = "#C2410C"                 # la même, pour les balises <font> des 
 def fort(texte: str) -> str:
     """Chiffre important dans un paragraphe : gras et orange."""
     return f"<font color='{ORANGE_HTML}'><b>{texte}</b></font>"
-MARGE_HAUTE = 20 * mm                   # place du bandeau d'en-tête
 
 # Atkinson Hyperlegible (dessinée pour les malvoyants) : pour les documents adressés à
 # un copropriétaire qui a choisi le courrier. Les autres gardent Helvetica, intégrée aux PDF.

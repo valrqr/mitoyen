@@ -1355,7 +1355,7 @@ def _balance_groupee(bal: dict) -> list[dict]:
         g["debit"] += v["debit"]
         g["credit"] += v["credit"]
         if "." in c:
-            g["aux"].append({"compte": c, "libelle": c.split(".", 1)[1], **v})
+            g["aux"].append({"compte": c, **v, "libelle": c.split(".", 1)[1]})
     classes: dict[str, dict] = {}
     for racine in sorted(comptes):
         g = comptes[racine]

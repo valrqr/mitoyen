@@ -195,11 +195,6 @@ def vue_publique(donnees: dict, jusqu_a: int = 30) -> list[dict]:
     return visibles
 
 
-def deja_signales(donnees: dict, categorie: str) -> list[dict]:
-    """Signalements encore ouverts de la même catégorie, pour éviter les doublons."""
-    return [s for s in donnees["signalements"] if s["categorie"] == categorie and s["statut"] in OUVERTS]
-
-
 # --------------------------------------------------------------------------- #
 # Assurance
 # --------------------------------------------------------------------------- #

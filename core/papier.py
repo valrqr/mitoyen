@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import csv
 import json
-import secrets
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -177,7 +176,6 @@ def lexique(st: dict) -> list:
 
 def talon(fiche: dict, cid: str, montant: Decimal, reference: str, echeance: date, st: dict):
     """Coupon à découper et à joindre au chèque."""
-    from reportlab.lib import colors
     from reportlab.lib.units import mm
     from reportlab.platypus import KeepTogether, Paragraph, Spacer, Table, TableStyle
     from avis_appel import GRIS, euros, polices_de
@@ -330,61 +328,6 @@ def saisir_bulletin(sondage: dict, cid: str, choix: str, recu_le: datetime, sais
     e["saisi_le"] = (saisi_le or datetime.now()).replace(microsecond=0).isoformat()
     return {"coproprietaire": cid, "choix": choix, "vote_le": e["vote_le"], "origine": "papier",
             "trace": f"Saisi d'après bulletin papier reçu le {recu_le:%d/%m/%Y}"}
-
-
-# --------------------------------------------------------------------------- #
-# 5. Affiche du hall
-# --------------------------------------------------------------------------- #
-MAX_CHANTIERS, MAX_PLAN, MAX_POINTS_AG, MAX_DECISIONS = 4, 3, 4, 6   # une affiche tient sur une page
-MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
-        "novembre", "décembre"]
-
-
-def contenu_affiche(fiche: dict, racine: Path, copro: str, jour: date) -> dict:
-    """Ce qui s'affiche dans le hall : rien de personnel (ni nom de copropriétaire hors syndic,
-    ni montant individuel, ni vote nominatif)."""
-    import ag as assemblee
-    import travaux
-    from fiche_copro import echeances
-    import plan_travaux
-
-    ags = [a for a in assemblee.lister_ag(racine, copro)]
-    futures = [a for a in ags if date.fromisoformat(a["date"]) >= jour]
-    passees = [a for a in ags if date.fromisoformat(a["date"]) < jour and a["depouillee"]]
-    prochaine = None
-    if futures:
-        a = assemblee.charger_ag(racine, copro, futures[0]["id"])
-        prochaine = {"date": date.fromisoformat(a["date"]), "heure": a["heure"], "lieu": a["lieu"],
-                     "titre": a["titre"], "points": [r["titre"] for r in a["resolutions"]]}
-    limite_ag = next((e for e in echeances(fiche, jour, 365) if e["type"] == "ag"), None)
-    decisions = []
-    if passees:
-        a = assemblee.charger_ag(racine, copro, passees[-1]["id"])
-        dep = assemblee.depouiller(fiche, a, a["depouillement"]["votes"], a["depouillement"]["amendees"])
-        decisions = {"date": date.fromisoformat(a["date"]),
-                     "resolutions": [(r["titre"], r["adoptee"]) for r in dep["resolutions"]
-                                     if not r.get("information")]}
-    chantiers, sondages = [], []
-    for d in travaux.lister_dossiers(racine, copro):
-        dossier = travaux.charger_dossier(travaux.dossier_dir(racine, copro, d["id"]))
-        etat = (f"{d['nb_devis']} devis reçu{'s' if d['nb_devis'] > 1 else ''}" if d["nb_devis"] else "devis demandés")
-        for s in dossier.get("sondages", []):
-            clos = datetime.fromisoformat(s["clos_le"])
-            if clos > datetime.combine(jour, datetime.min.time()) and not s.get("cloture_anticipee"):
-                sondages.append({"titre": d["titre"], "clos_le": clos})
-                etat = "avis des copropriétaires en cours"
-        chantiers.append({"id": d["id"], "titre": d["titre"], "etat": etat})
-    chantiers = sorted(chantiers, key=lambda x: x["id"], reverse=True)[:MAX_CHANTIERS]   # les plus récents
-    plan = [{"titre": l["intitule"], "annee": l["annee"]} for l in plan_travaux.lignes(
-        fiche, plan_travaux.charger_suivi(racine, copro)) if l["statut"] in ("prevu", "reporte")
-        and l["annee"] in (jour.year, jour.year + 1)][:MAX_PLAN] if fiche.get("plan_travaux") else []
-    sid = fiche["gouvernance"]["syndic"]["coproprietaire_id"]
-    syndic = _copro(fiche, sid)
-    lot_syndic = next((l for l in fiche["lots"] if l["proprietaire"] == sid and l["type"] == "appartement"), None)
-    return {"mois": f"{MOIS[jour.month - 1]} {jour.year}", "prochaine_ag": prochaine,
-            "limite_ag": limite_ag, "decisions": decisions, "chantiers": chantiers, "sondages": sondages,
-            "plan": plan, "syndic": {"nom": syndic["nom"], "email": syndic.get("email"),
-                                     "lot": lot_syndic["numero"] if lot_syndic else None}}
 
 
 # --------------------------------------------------------------------------- #

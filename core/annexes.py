@@ -65,10 +65,6 @@ def periode(fiche: dict, exercice: int) -> tuple[str, str]:
     return debut.isoformat(), fin.isoformat()
 
 
-def _veille(jour: str) -> str:
-    return (date.fromisoformat(jour) - timedelta(days=1)).isoformat()
-
-
 def groupe_charge(compte: str) -> str:
     c3 = compte.split(".")[0][:3]
     if c3 == "613":

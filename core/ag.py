@@ -422,7 +422,7 @@ def depouiller(fiche: dict, ag: dict, votes_seance: dict, amendees: list[int] | 
         if r["majorite"] == "25" and not d["adoptee"] and d.get("passerelle_25_1"):
             second = saisie.get("second_vote_24")
             if second is not None:
-                b2, def2, _ = bulletins_pour(r, second, voix)
+                b2, _, _ = bulletins_pour(r, second, voix)
                 d2 = vote.decompter(b2, voix, "24")
                 res["second_vote_24"] = {"decompte": d2, "adoptee": d2["adoptee"],
                                          "note": "Second vote immédiat à la majorité de l'article 24 (art. 25-1). "
@@ -469,7 +469,7 @@ def depouiller(fiche: dict, ag: dict, votes_seance: dict, amendees: list[int] | 
 # PDF
 # --------------------------------------------------------------------------- #
 def _styles():
-    from avis_appel import ACCENT, FOND, GRIS, S, euros, tableau, tampon
+    from avis_appel import ACCENT, FOND, GRIS, S, tableau, tampon
     return ACCENT, FOND, GRIS, S, tableau, tampon
 
 

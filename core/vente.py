@@ -385,7 +385,7 @@ def generer_pre_etat_date(fiche: dict, pre: dict, chemin: Path) -> Path:
     from reportlab.lib.units import mm
     from reportlab.platypus import KeepTogether, Paragraph, Spacer, Table, TableStyle
 
-    from avis_appel import ACCENT, FOND, S, essentiel, euros, tableau, tampon, CanevasNumerote
+    from avis_appel import ACCENT, S, essentiel, euros, tableau, tampon, CanevasNumerote
     c = fiche["copropriete"]
     lots_txt = ", ".join(f"lot {l['numero']} ({l['desc'] or l['type']})" for l in pre["lots"])
     jour = date.fromisoformat(pre["etabli_le"])

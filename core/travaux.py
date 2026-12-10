@@ -300,7 +300,7 @@ def _echapper(t: str) -> str:
 def generer_pdf(fiche: dict, synth: dict, chemin: Path, aujourd_hui: date | None = None) -> Path:
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import mm
-    from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
     from avis_appel import ACCENT, FOND, S, essentiel, euros, euros_rond, tableau, tampon, CanevasNumerote
 
