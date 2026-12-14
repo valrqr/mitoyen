@@ -42,43 +42,43 @@
   <form class="carte" id="form-courrier" novalidate>
     <fieldset><legend>Vous</legend>
       <div class="deux">
-        <label>Nom <input type="text" name="expediteur_nom" required maxlength="120" autocomplete="name"></label>
-        <label>Numéros de lots <span class="discret">facultatif</span> <input type="text" name="expediteur_lots" maxlength="60"></label>
-        <label>En qualité de <select name="qualite">
+        <label><span class="titre-champ">Nom</span> <input type="text" name="expediteur_nom" required maxlength="120" autocomplete="name"></label>
+        <label><span class="titre-champ">Numéros de lots <span class="discret">Facultatif</span></span> <input type="text" name="expediteur_lots" maxlength="60"></label>
+        <label><span class="titre-champ">En qualité de</span> <select name="qualite">
           <option value="coproprietaire">Copropriétaire</option>
           <option value="conseil">Membre du conseil syndical</option>
           <option value="president">Président du conseil syndical</option></select></label>
-        <label>Ville <span class="discret">pour « Fait à »</span> <input type="text" name="lieu" maxlength="80" autocomplete="address-level2"></label>
-        <label class="pleine">Adresse <textarea name="expediteur_adresse" rows="2" required maxlength="300" autocomplete="street-address"></textarea></label>
+        <label><span class="titre-champ">Ville</span> <input type="text" name="lieu" maxlength="80" autocomplete="address-level2"> <span class="aide">Sert pour « Fait à », en bas du courrier.</span></label>
+        <label class="pleine"><span class="titre-champ">Adresse</span> <textarea name="expediteur_adresse" rows="2" required maxlength="300" autocomplete="street-address"></textarea></label>
       </div>
     </fieldset>
     <fieldset><legend>Le syndic actuel</legend>
       <div class="deux">
-        <label>Nom ou raison sociale <input type="text" name="syndic_nom" required maxlength="120"></label>
-        <label>Adresse <textarea name="syndic_adresse" rows="2" required maxlength="300"></textarea></label>
+        <label><span class="titre-champ">Nom ou raison sociale</span> <input type="text" name="syndic_nom" required maxlength="120"></label>
+        <label><span class="titre-champ">Adresse</span> <textarea name="syndic_adresse" rows="2" required maxlength="300"></textarea></label>
       </div>
     </fieldset>
     <fieldset><legend>La copropriété et la proposition</legend>
       <div class="deux">
-        <label>Nom de la résidence <input type="text" name="residence_nom" required maxlength="120"></label>
-        <label>Adresse de la résidence <input type="text" name="residence_adresse" required maxlength="300"></label>
-        <label>Gestion proposée <select name="mode">
+        <label><span class="titre-champ">Nom de la résidence</span> <input type="text" name="residence_nom" required maxlength="120"></label>
+        <label><span class="titre-champ">Adresse de la résidence</span> <input type="text" name="residence_adresse" required maxlength="300"></label>
+        <label><span class="titre-champ">Gestion proposée</span> <select name="mode">
           <option value="benevole">Syndic bénévole</option>
           <option value="cooperatif">Syndic coopératif</option></select></label>
-        <label>Candidat <span class="discret">vous, si vide</span> <input type="text" name="candidat" maxlength="120"></label>
-        <label>Durée du mandat <select name="duree_mois">
+        <label><span class="titre-champ">Candidat</span> <input type="text" name="candidat" maxlength="120"> <span class="aide">Laissez vide si le candidat, c’est vous.</span></label>
+        <label><span class="titre-champ">Durée du mandat</span> <select name="duree_mois">
           <option value="12">1 an</option><option value="24">2 ans</option><option value="36" selected>3 ans</option></select></label>
-        <label>Prise de fonction <select name="prise_de_fonction">
+        <label><span class="titre-champ">Prise de fonction</span> <select name="prise_de_fonction">
           <option value="fin_mandat">À la fin du mandat en cours (conseillé)</option>
           <option value="date">À une date précise</option></select></label>
-        <label>Date, si précise <input type="date" name="date_prise"></label>
+        <label><span class="titre-champ">Date, si précise</span> <input type="date" name="date_prise"></label>
       </div>
       <label class="coche"><input type="checkbox" name="assurance"> Ajouter une résolution pour l’assurance de responsabilité civile du syndic, payée par la copropriété</label>
-      <label class="etroit">Prime annuelle maximale <span class="discret">facultatif</span> <input type="text" inputmode="decimal" name="prime_max"></label>
+      <label class="etroit"><span class="titre-champ">Prime annuelle maximale <span class="discret">Facultatif</span></span> <input type="text" inputmode="decimal" name="prime_max"></label>
       <label class="coche"><input type="checkbox" name="mention_outil"> Mentionner que le syndic s’appuiera sur Mitoyen</label>
-      <label class="coche"><input type="checkbox" name="adoption_outil"> Ajouter une résolution pour adopter l’outil Mitoyen, payé par la copropriété et inscrit au budget. <span class="discret">Gratuit jusqu’à 5 lots : inutile dans ce cas.</span></label>
-      <label class="etroit">Prix annuel de l’outil <span class="discret">facultatif, sinon « selon la proposition jointe »</span> <input type="text" inputmode="decimal" name="outil_prix"></label>
-      <label class="coche"><input type="checkbox" name="autocollant"> Ajouter une résolution autorisant un autocollant Mitoyen sur l’interphone (rond, 3 cm de diamètre, gratuit). <span class="discret">Facultatif : à réserver aux copropriétés où le changement de syndic fait déjà consensus.</span></label>
+      <label class="coche"><input type="checkbox" name="adoption_outil"><span>Ajouter une résolution pour adopter l’outil Mitoyen, payé par la copropriété et inscrit au budget. <span class="aide">Gratuit jusqu’à 5 lots : inutile dans ce cas.</span></span></label>
+      <label class="etroit"><span class="titre-champ">Prix annuel de l’outil <span class="discret">Facultatif</span></span> <input type="text" inputmode="decimal" name="outil_prix"> <span class="aide">Sans prix, le courrier indique « selon la proposition jointe ».</span></label>
+      <label class="coche"><input type="checkbox" name="autocollant"><span>Ajouter une résolution autorisant un autocollant Mitoyen sur l’interphone (rond, 3 cm de diamètre, gratuit). <span class="aide">Facultatif : à réserver aux copropriétés où le changement de syndic fait déjà consensus.</span></span></label>
     </fieldset>
     <p class="erreur" role="alert" hidden></p>
     <div><button class="btn plein" type="submit">Préparer le courrier</button></div>
@@ -89,29 +89,29 @@
   <p>Une lettre de deux pages à glisser dans les boîtes aux lettres de vos voisins avant l’assemblée : ce que coûte le syndic aujourd’hui, ce que coûterait une gestion bénévole, ce qui change, et les réponses aux questions qu’on se pose. Les honoraires figurent dans les annexes comptables jointes à la dernière convocation.</p>
   <form class="carte" id="form-kit" novalidate>
     <div class="deux">
-      <label>Nom de la résidence <input type="text" name="residence_nom" required maxlength="120"></label>
-      <label>Nombre de lots <input type="number" name="lots" required min="2" max="500" inputmode="numeric"></label>
-      <label>Gestion proposée <select name="mode">
+      <label><span class="titre-champ">Nom de la résidence</span> <input type="text" name="residence_nom" required maxlength="120"></label>
+      <label><span class="titre-champ">Nombre de lots</span> <input type="number" name="lots" required min="2" max="500" inputmode="numeric"></label>
+      <label><span class="titre-champ">Gestion proposée</span> <select name="mode">
         <option value="benevole">Syndic bénévole</option>
         <option value="cooperatif">Syndic coopératif</option></select></label>
     </div>
     <fieldset><legend>Aujourd’hui, par an</legend>
       <div class="deux">
-        <label>Honoraires du syndic <input type="text" inputmode="decimal" name="honoraires" required placeholder="4 800"></label>
-        <label>Frais facturés en plus du forfait <span class="discret">si vous les connaissez</span> <input type="text" inputmode="decimal" name="frais_annexes"></label>
+        <label><span class="titre-champ">Honoraires du syndic</span> <input type="text" inputmode="decimal" name="honoraires" required placeholder="4 800"></label>
+        <label><span class="titre-champ">Frais facturés en plus du forfait <span class="discret">Facultatif</span></span> <input type="text" inputmode="decimal" name="frais_annexes"> <span class="aide">Si vous les connaissez.</span></label>
       </div>
     </fieldset>
     <fieldset><legend>Avec un syndic bénévole, par an (estimation)</legend>
       <div class="deux">
-        <label>Assurance du syndic <span class="discret">demandez un devis</span> <input type="text" inputmode="decimal" name="assurance"></label>
-        <label>Frais postaux et fournitures <input type="text" inputmode="decimal" name="frais_postaux"></label>
-        <label>Outil de gestion <span class="discret">0 si logiciel libre</span> <input type="text" inputmode="decimal" name="outil"></label>
-        <label>Autres frais <input type="text" inputmode="decimal" name="autres"></label>
+        <label><span class="titre-champ">Assurance du syndic</span> <input type="text" inputmode="decimal" name="assurance"> <span class="aide">Demandez un devis à un assureur.</span></label>
+        <label><span class="titre-champ">Frais postaux et fournitures</span> <input type="text" inputmode="decimal" name="frais_postaux"></label>
+        <label><span class="titre-champ">Outil de gestion</span> <input type="text" inputmode="decimal" name="outil"> <span class="aide">Indiquez 0 pour un logiciel libre gratuit.</span></label>
+        <label><span class="titre-champ">Autres frais</span> <input type="text" inputmode="decimal" name="autres"></label>
       </div>
     </fieldset>
     <div class="deux">
-      <label>Candidat(s), qui signent la lettre <span class="discret">facultatif</span> <input type="text" name="candidats" maxlength="200"></label>
-      <label>Pour en parler <span class="discret">facultatif : téléphone, e-mail, lot</span> <input type="text" name="contact" maxlength="200"></label>
+      <label><span class="titre-champ">Candidat(s), qui signent la lettre <span class="discret">Facultatif</span></span> <input type="text" name="candidats" maxlength="200"></label>
+      <label><span class="titre-champ">Pour en parler <span class="discret">Facultatif</span></span> <input type="text" name="contact" maxlength="200"> <span class="aide">Téléphone, e-mail ou numéro de lot.</span></label>
     </div>
     <label class="coche"><input type="checkbox" name="grand"> Version en grands caractères, pour les malvoyants</label>
     <p class="erreur" role="alert" hidden></p>
