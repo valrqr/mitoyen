@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Devenir copropriété pilote — Mitoyen</title>
-<meta name="description" content="Mitoyen cherche cinq copropriétés pour tester l’outil sur une année complète de gestion : appels de fonds, assemblée générale, comptes jusqu’à la clôture.">
+<meta name="description" content="Mitoyen cherche cinq copropriétés de tailles différentes pour tester l’outil, offert pendant un an, sur une année complète de gestion : appels de fonds, assemblée générale, comptes jusqu’à la clôture.">
 <link rel="canonical" href="https://mitoyen.app/pilote/">
 <meta property="og:title" content="Devenir copropriété pilote de Mitoyen">
-<meta property="og:description" content="Cinq copropriétés pour tester Mitoyen sur une année complète de gestion.">
+<meta property="og:description" content="Cinq copropriétés de tailles différentes pour tester Mitoyen, offert pendant un an.">
 <meta property="og:url" content="https://mitoyen.app/pilote/">
 <meta property="og:image" content="https://mitoyen.app/partage.png">
 <meta property="og:locale" content="fr_FR">
@@ -29,18 +29,18 @@
 <main class="cadre article bascule">
   <p class="petit"><a href="/">Accueil</a> · Programme pilote 2027</p>
   <h1>Devenez copropriété pilote</h1>
-  <p class="chapeau">Mitoyen cherche cinq copropriétés pour tester l’outil sur une vraie année de gestion : appels de fonds, assemblée générale, comptes jusqu’à la clôture. L’objectif est simple : prouver qu’être syndic bénévole peut prendre peu de temps, et corriger avec vous tout ce qui en prend trop.</p>
+  <p class="chapeau">Mitoyen cherche cinq copropriétés de tailles différentes pour tester l’outil pendant un an, sur une vraie année de gestion : appels de fonds, assemblée générale, comptes jusqu’à la clôture. L’objectif est simple : prouver qu’être syndic bénévole peut prendre peu de temps, et corriger avec vous tout ce qui en prend trop.</p>
 
   <h2>Pour qui</h2>
   <ul class="liste-texte">
     <li><strong>De préférence, une copropriété qui a déjà un syndic bénévole</strong>, ou un syndicat coopératif. Une copropriété sans syndic, ou qui veut quitter son syndic professionnel, peut aussi se proposer : il faudra d’abord qu’une assemblée générale désigne un syndic bénévole.</li>
-    <li><strong>De 6 à 30 appartements, de préférence.</strong> Les caves et les parkings ne comptent pas.</li>
+    <li><strong>Des copropriétés de tailles différentes</strong>, de quelques appartements à 50 : l’outil doit faire ses preuves à chaque échelle. Les caves et les parkings ne comptent pas.</li>
     <li><strong>Dans les Alpes-Maritimes de préférence</strong>, pour pouvoir se rencontrer. Ailleurs en France, c’est possible aussi.</li>
   </ul>
 
   <h2>Ce que Mitoyen vous apporte</h2>
   <ul class="liste-texte">
-    <li><strong>L’outil offert pendant toute la phase pilote</strong>, à partir de février 2027.</li>
+    <li><strong>L’outil offert pendant un an</strong>, à partir de février 2027 : le temps d’une année complète de gestion, avec ses appels de fonds, son assemblée générale et ses comptes.</li>
     <li><strong>De l’aide pour démarrer</strong> : reprise des soldes et des comptes laissés par le syndic précédent, mise en place de la fiche de l’immeuble.</li>
     <li><strong>Un contact direct</strong> pour toute question sur l’outil. Mitoyen ne donne pas de conseil juridique : pour une question de droit, l’ADIL de votre département répond gratuitement.</li>
     <li>Vos données restent les vôtres : export complet à tout moment, dans des formats ouverts.</li>
@@ -68,7 +68,11 @@
         <option>le syndic bénévole</option>
         <option>membre du conseil syndical</option>
         <option>copropriétaire</option></select></label>
-      <label class="pleine">En quelques mots <span class="discret">facultatif : ce qui vous prend du temps, ce que vous attendez</span> <textarea name="message" rows="3" maxlength="800"></textarea></label>
+      <label class="pleine">Parking <select name="parking">
+        <option>pas de parking</option>
+        <option>un parking extérieur</option>
+        <option>un parking couvert ou souterrain</option></select></label>
+      <label class="pleine"><span class="titre-champ">En quelques mots <span class="discret">Facultatif</span></span> <textarea name="message" rows="3" maxlength="800"></textarea> <span class="aide">Ce qui vous prend du temps, ce que vous attendez de l’outil.</span></label>
     </div>
     <p class="erreur" role="alert" hidden></p>
     <div><button class="btn plein" type="submit">Préparer l’e-mail</button></div>
@@ -100,6 +104,7 @@ document.getElementById("form-pilote").addEventListener("submit", function (e) {
   var corps = "Bonjour,\n\nJe propose notre copropriété pour le programme pilote de Mitoyen.\n\n" +
     "Nombre d’appartements : " + n + "\nVille : " + ville +
     "\nAujourd’hui, la copropriété est gérée " + f.situation.value +
+    "\nParking : " + f.parking.value +
     "\nJe suis " + f.role.value + "\n" +
     (f.message.value.trim() ? "\n" + f.message.value.trim() + "\n" : "") + "\nCordialement,\n";
   window.location.href = "mailto:contact@mitoyen.app?subject=" +

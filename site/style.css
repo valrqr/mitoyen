@@ -175,6 +175,19 @@ footer p + p { margin-top: 8px; }
 .passerelle-etape p:last-of-type { margin-bottom: 8px; }
 .passerelle-fleche { display: grid; place-items: center; }
 .passerelle-fleche svg { width: 32px; height: 32px; fill: var(--encre); }
+.bandeau-pilote { margin: 0; padding: 10px 24px; background: var(--encre); color: var(--papier); font-size: 15px; text-align: center; }
+.bandeau-pilote a { color: var(--papier); font-weight: 600; text-decoration: underline; margin-left: 6px; }
+.pilote-carte { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px; align-items: center; margin-top: 24px; padding: 28px 30px; border: 1px solid var(--filet); border-radius: 6px; }
+.pilote-carte .quand { margin: 0 0 6px; font-size: 14px; color: var(--gris); }
+.pilote-carte h3 { margin: 0 0 10px; font: 700 24px/1.2 "Barlow Semi Condensed", sans-serif; color: var(--encre); }
+.pilote-carte .chiffre { color: var(--orange); }
+.pilote-carte p { margin: 0 0 18px; }
+.places { text-align: center; }
+.places p { margin: 0; }
+.places strong { color: var(--encre); }
+.places-cases { display: flex; justify-content: center; gap: 12px; margin-bottom: 10px; }
+.place { width: 48px; height: 58px; border: 2px dashed #A3A3A3; border-radius: 4px; }
+.place.prise { border: 2px solid var(--encre); background: var(--pierre); }
 .etapes-titre { margin: 0 0 28px; font: 700 21px/1.2 "Barlow Semi Condensed", sans-serif; color: var(--encre); }
 .etapes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px; position: relative; }
 .etapes li:not(:last-child)::after { content: ""; position: absolute; top: 19px; left: 52px; right: -20px; height: 2px; background: var(--encre); }
@@ -280,6 +293,7 @@ footer p + p { margin-top: 8px; }
   .proposer .etapes-cadre { margin-top: 48px; }
   .passerelle { grid-template-columns: 1fr; }
   .passerelle-fleche svg { transform: rotate(90deg); }
+  .pilote-carte { grid-template-columns: 1fr; gap: 20px; }
   .etapes { grid-template-columns: 1fr; gap: 24px; }
   .etapes li:not(:last-child)::after { top: 52px; bottom: -16px; left: 19px; right: auto; width: 2px; height: auto; }
   .etapes li { padding-left: 60px; }
