@@ -1,0 +1,18 @@
+{
+  "version": "2026-12-17",
+  "a_verifier": "Montants réglementaires à revérifier une fois par an.",
+  "plafond_etat_date_ttc": 380,
+  "source_plafond": "Plafond indiqué sur la fiche d'information du syndic (arrêté du 30 juillet 2021)",
+  "duree_reunion_cs_h": 2,
+  "duree_visite_h": 1,
+  "duree_sinistre_h": 3,
+  "nb_offres": 3,
+  "profil_defaut": {
+    "ag_supp_an": 0,
+    "cs_reunions_an": 2,
+    "ag_duree_h": 2,
+    "visites_an": 1,
+    "sinistres_an": 0,
+    "ventes_an": 1
+  }
+}

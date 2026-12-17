@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparer les contrats de syndic : coût réel et points de vigilance — Mitoyen</title>
+<meta name="description" content="Gratuit et sans compte : comparez jusqu’à trois offres de syndic à partir de leur fiche d’information, calculez le coût réel pour votre copropriété et imprimez une synthèse pour l’assemblée générale.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://mitoyen.app/comparateur/">
+<meta property="og:title" content="Comparer les contrats de syndic">
+<meta property="og:description" content="Le coût réel de chaque offre pour votre copropriété, et une synthèse prête pour l’AG.">
+<meta property="og:url" content="https://mitoyen.app/comparateur/">
+<meta property="og:image" content="https://mitoyen.app/partage.png">
+<meta property="og:locale" content="fr_FR">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/bascule/bascule.css">
+<style>
+  .offres { display: grid; gap: 14px; margin-top: 20px; }
+  .offre { border: 1.5px solid var(--encre); border-radius: 10px; background: var(--papier); }
+  .offre > summary { cursor: pointer; padding: 16px 22px; font: 700 21px/1.2 "Barlow Semi Condensed", sans-serif; color: var(--encre); display: flex; justify-content: space-between; gap: 12px; }
+  .offre > summary .petit { font: 400 14px/1.4 "Barlow", sans-serif; color: var(--gris); }
+  .offre .carte { margin: 0; border: 0; border-top: 1px solid var(--filet); border-radius: 0 0 10px 10px; }
+  .rubrique { font-size: 13px; font-weight: 400; color: var(--gris); }
+  .unite { display: flex; align-items: center; gap: 8px; }
+  .unite input { flex: 1; }
+  .unite span { flex: none; font-weight: 400; color: var(--gris); }
+  .barre-outils { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .btn.petit-btn { padding: 9px 14px; font-size: 14px; }
+  #resultats { margin-top: 56px; padding-top: 8px; border-top: 2px solid var(--encre); }
+  .donnees td.meilleur { color: var(--orange); font-weight: 700; }
+  .donnees tr.total th, .donnees tr.total td { border-top: 2px solid var(--encre); font-weight: 700; color: var(--encre); }
+  .donnees tr.hors th, .donnees tr.hors td { color: var(--gris); font-weight: 400; }
+  .incomplet { font-size: 13px; color: var(--orange); font-weight: 600; display: block; }
+  .vigilance { display: grid; gap: 14px; margin-top: 16px; }
+  .vigilance article { padding: 16px 18px; border-left: 4px solid var(--encre); background: var(--pierre); border-radius: 0 8px 8px 0; }
+  .vigilance h3 { margin-bottom: 6px; }
+  .vigilance ul { margin: 0; padding-left: 1.2em; }
+  .vigilance li + li { margin-top: 6px; }
+  .vigilance .aucun { color: var(--gris); }
+  .vigilance li.attention::marker { color: var(--orange); }
+  .hypotheses { margin-top: 16px; font-size: 15px; }
+  #apercu[hidden] { display: none; }
+  #document { font-size: 13px; line-height: 1.4; }
+  #document .chiffres-doc { font-size: 12.5px; }
+  #document h4 { margin: 4mm 0 1.5mm; }
+  #document .essentiel { margin-bottom: 2mm; }
+  #document .question { margin-bottom: 1.5mm; }
+  #document .question ol { margin: 1mm 0 0; }
+  #document .question ol li + li { margin-top: 0.5mm; }
+  #document .chiffres-doc td { padding: 0.9mm 2mm; }
+  @media print { #document.document { border: 0; box-shadow: none; border-radius: 0; } #document .page { min-height: 296mm; } }
+</style>
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="nav">
+  <div class="cadre">
+    <a class="logo" href="/" aria-label="Mitoyen, accueil"><img src="/icone.svg" alt="" width="36" height="34">Mitoyen</a>
+    <nav class="liens" aria-label="Navigation principale">
+      <a href="/seance/">Outil de séance</a>
+      <a class="btn plein" href="/#liste">Liste d’intérêt</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu" class="cadre article bascule">
+  <p class="petit"><a href="/">Accueil</a> · Outil gratuit · Version de test</p>
+  <h1>Comparer les contrats de syndic</h1>
+  <p class="chapeau">Chaque syndic professionnel doit joindre à son offre une fiche d’information au format imposé. Recopiez-la ici : l’outil calcule ce que chaque offre coûtera vraiment à votre copropriété, signale les points à faire préciser et prépare une synthèse pour l’assemblée générale.</p>
+  <p class="confidentiel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg>Rien n’est envoyé : vos saisies restent dans ce navigateur, sur cet appareil.</p>
+
+  <h2 id="profil-titre">1. Votre copropriété</h2>
+  <p>Ces chiffres décrivent l’usage réel de la copropriété. Ce sont des hypothèses : elles sont imprimées sur la synthèse.</p>
+  <form class="carte" id="form-profil" novalidate>
+    <div class="deux">
+      <label><span class="titre-champ">Nom de la copropriété <span class="discret">Facultatif</span></span> <input type="text" name="nom" maxlength="120"></label>
+      <label>Nombre de lots principaux <input type="number" name="lots" min="1" max="2000" inputmode="numeric" required> <span class="aide">Logements, bureaux, commerces. Sans les caves ni les parkings.</span></label>
+      <label>Durée réelle de l’AG annuelle <span class="unite"><input type="number" name="ag_duree_h" min="0" max="12" step="0.5" inputmode="decimal"><span>heures</span></span></label>
+      <label>AG supplémentaires par an <input type="number" name="ag_supp_an" min="0" max="12" inputmode="numeric"></label>
+      <label>Réunions souhaitées avec le conseil syndical, par an <input type="number" name="cs_reunions_an" min="0" max="24" inputmode="numeric"></label>
+      <label>Visites de l’immeuble souhaitées, par an <input type="number" name="visites_an" min="0" max="24" inputmode="numeric"></label>
+      <label>Sinistres par an, en moyenne <input type="number" name="sinistres_an" min="0" max="24" step="0.5" inputmode="decimal"> <span class="aide">Dégât des eaux, bris de vitre… déclarés à l’assurance de l’immeuble.</span></label>
+      <label>Ventes de lots par an, en moyenne <input type="number" name="ventes_an" min="0" max="50" step="0.5" inputmode="decimal"> <span class="aide">Sert à chiffrer l’état daté, payé par le vendeur.</span></label>
+    </div>
+  </form>
+
+  <h2 id="offres-titre">2. Les offres reçues</h2>
+  <p>Suivez l’ordre de la fiche d’information jointe à chaque projet de contrat. Laissez vide ce qui n’y figure pas : l’outil vous le signalera. Le syndic en place compte comme une offre.</p>
+  <div class="offres" id="offres"></div>
+
+  <div class="barre-outils">
+    <button class="btn vide petit-btn" type="button" id="exporter">Enregistrer dans un fichier</button>
+    <label class="btn vide petit-btn" for="importer">Ouvrir un fichier<input type="file" id="importer" accept="application/json,.json" hidden></label>
+    <button class="btn vide petit-btn" type="button" id="effacer">Tout effacer</button>
+  </div>
+  <p class="petit" id="etat-sauvegarde" aria-live="polite"></p>
+
+  <section id="resultats" aria-labelledby="resultats-titre">
+    <h2 id="resultats-titre">3. Coût réel estimé</h2>
+    <div id="zone-resultats" aria-live="polite"><p>Saisissez le nombre de lots et au moins une offre (nom et forfait) pour voir la comparaison.</p></div>
+    <h2>4. Points de vigilance</h2>
+    <p>À faire préciser par chaque syndic avant l’AG. Ce ne sont pas des avis juridiques.</p>
+    <div class="vigilance" id="zone-vigilance"></div>
+    <div class="boutons-apercu"><button class="btn plein" type="button" id="voir-synthese">Préparer la synthèse pour l’AG</button></div>
+  </section>
+
+  <section id="apercu" class="apercu" hidden aria-labelledby="apercu-titre">
+    <h2 id="apercu-titre" tabindex="-1">Synthèse à imprimer</h2>
+    <div class="boutons-apercu">
+      <button class="btn plein" type="button" id="imprimer">Imprimer ou enregistrer en PDF</button>
+    </div>
+    <div class="document" id="document"></div>
+  </section>
+
+  <p class="note"><strong>Outil d’aide à la comparaison.</strong> Il ne remplace ni la lecture des contrats ni l’avis d’un professionnel. Le contrat signé prime sur la fiche d’information. Pour une question de droit, l’ADIL de votre département répond gratuitement.</p>
+</main>
+
+<footer>
+  <div class="cadre">
+    <p class="pied-marque"><img src="/icone.svg" alt="" width="44" height="42"></p>
+    <p class="fort">Mitoyen, l’outil libre des syndics bénévoles. Partagez les murs, plus les frais de syndic.</p>
+    <p class="petit"><a href="/mentions-legales/">Mentions légales et confidentialité</a></p>
+    <p class="petit">© 2026 Mitoyen. Logiciel libre sous licence AGPL-3.0.</p>
+  </div>
+</footer>
+<script src="/comparateur/comparateur.js"></script>
+</body>
+</html>
