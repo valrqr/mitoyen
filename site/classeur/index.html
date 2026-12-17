@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le classeur du conseil syndical — Mitoyen</title>
+<meta name="description" content="Un classeur Google Sheets ou Excel pour que le conseil syndical suive le budget, les décisions d’AG, les travaux et les contrats de sa copropriété. En préparation : devenez testeur.">
+<link rel="canonical" href="https://mitoyen.app/classeur/">
+<meta property="og:title" content="Le classeur du conseil syndical">
+<meta property="og:description" content="Suivre le budget, les décisions d’AG, les travaux et les contrats de la copropriété. En préparation : devenez testeur.">
+<meta property="og:url" content="https://mitoyen.app/classeur/">
+<meta property="og:image" content="https://mitoyen.app/partage.png">
+<meta property="og:locale" content="fr_FR">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/bascule/bascule.css">
+<style>
+  .classeur .bientot { margin: 18px 0 0; }
+  .classeur h1 { margin-top: 14px; }
+  .classeur .grille-modules { grid-template-columns: repeat(2, 1fr); margin-top: 24px; }
+  .classeur .grille-modules h3 { font-size: 18px; }
+  .etat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+  .etat div { padding: 14px 16px; border-top: 3px solid var(--filet); background: var(--pierre); border-radius: 0 0 6px 6px; }
+  .etat .fait { border-top-color: var(--encre); }
+  .etat .en-cours { border-top-color: var(--orange); }
+  .etat strong { display: block; color: var(--encre); font-size: 16px; }
+  .etat span { font-size: 15px; line-height: 1.4; }
+  .classeur form + p { margin-top: 18px; }
+  @media (max-width: 809px) {
+    .classeur .grille-modules, .etat { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="nav">
+  <div class="cadre">
+    <a class="logo" href="/" aria-label="Mitoyen, accueil"><img src="/icone.svg" alt="" width="36" height="34">Mitoyen</a>
+    <nav class="liens" aria-label="Navigation principale">
+      <a href="/seance/">Outil de séance</a>
+      <a class="btn plein" href="#testeur">Devenir testeur</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu" class="cadre article bascule classeur">
+  <p class="petit"><a href="/">Accueil</a> · Classeur du conseil syndical</p>
+  <p class="bientot">En préparation</p>
+  <h1>Le classeur du conseil syndical</h1>
+  <p class="chapeau">Votre copropriété garde son syndic professionnel ? Le conseil syndical doit quand même suivre le budget, les décisions d’AG et les travaux. Ce classeur le fait avec vous, dans Google Sheets ou Excel, sans logiciel à installer.</p>
+
+  <h2>Ce qu’il suit</h2>
+  <ul class="grille-modules">
+    <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      <div><h3>Budget voté et dépenses</h3><p>Poste par poste, avec une projection de fin d’exercice et la comparaison avec l’année précédente.</p></div></li>
+    <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg>
+      <div><h3>Décisions d’AG</h3><p>Chaque résolution, son échéance et son exécution. Les retards remontent tout seuls.</p></div></li>
+    <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>
+      <div><h3>Travaux et réserves</h3><p>Avancement, réunions de chantier, réserves jusqu’à leur levée.</p></div></li>
+    <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>
+      <div><h3>Contrats et échéances</h3><p>Dates de résiliation calculées, contrôles périodiques à ne pas oublier.</p></div></li>
+  </ul>
+  <p class="atout"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span>Un outil de suivi pour le conseil syndical. Il ne remplace ni les comptes du syndic, ni la vérification des procès-verbaux et des contrats.</span></p>
+
+  <h2>Où il en est</h2>
+  <p>Une première version fonctionne. Avant de la proposer, nous voulons la confronter à de vraies copropriétés.</p>
+  <div class="etat">
+    <div class="fait"><strong>Fait</strong><span>Suivi du budget sur plusieurs exercices, alertes écrites en clair, contrôles de saisie.</span></div>
+    <div class="en-cours"><strong>En cours</strong><span>Simplifier la prise en main, tester avec des conseils syndicaux.</span></div>
+    <div><strong>Ensuite</strong><span>Vérification complète dans Excel, guide pas à pas, version finale.</span></div>
+  </div>
+
+  <h2 id="testeur">Devenir testeur ou être prévenu</h2>
+  <p>Les testeurs reçoivent le classeur gratuitement et nous disent ce qui coince. Les autres sont prévenus à sa sortie, une seule fois.</p>
+  <p class="confidentiel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg>Rien n’est enregistré sur ce site : le bouton prépare un e-mail dans votre messagerie, que vous relisez avant de l’envoyer.</p>
+  <form class="carte" id="form-classeur" novalidate>
+    <div class="deux">
+      <label class="pleine">Je souhaite <select name="souhait">
+        <option>tester la version de travail</option>
+        <option>être prévenu de la sortie</option></select></label>
+      <label>Nombre d’appartements <input type="number" name="appartements" min="1" max="500" required inputmode="numeric"></label>
+      <label>Je suis <select name="role">
+        <option>président du conseil syndical</option>
+        <option>membre du conseil syndical</option>
+        <option>copropriétaire</option>
+        <option>syndic bénévole</option></select></label>
+      <label>J’utilise plutôt <select name="tableur">
+        <option>Google Sheets</option>
+        <option>Excel (Microsoft 365 ou 2021 et plus)</option>
+        <option>une version plus ancienne d’Excel</option>
+        <option>LibreOffice ou Numbers</option>
+        <option>je ne sais pas</option></select></label>
+      <label><span class="titre-champ">Un prix juste, selon vous <span class="discret">Facultatif</span></span> <select name="prix">
+        <option value="">—</option>
+        <option>gratuit uniquement</option>
+        <option>moins de 20 €</option>
+        <option>20 à 40 €</option>
+        <option>plus de 40 €</option></select>
+        <span class="aide">Pour un achat unique, mises à jour comprises.</span></label>
+      <label class="pleine"><span class="titre-champ">En quelques mots <span class="discret">Facultatif</span></span> <textarea name="message" rows="3" maxlength="800"></textarea> <span class="aide">Ce que vous suivez déjà, et comment : tableur, papier, rien.</span></label>
+    </div>
+    <p class="erreur" role="alert" hidden></p>
+    <div><button class="btn plein" type="submit">Préparer l’e-mail</button></div>
+  </form>
+  <p>Ou écrivez directement à <strong>contact@mitoyen.app</strong> avec le nombre d’appartements et votre rôle dans la copropriété.</p>
+  <p class="petit">Votre adresse sert uniquement à vous envoyer le classeur ou à vous prévenir de sa sortie. Elle n’est ni revendue ni partagée. Suppression sur simple demande à <a href="mailto:rgpd@mitoyen.app">rgpd@mitoyen.app</a>.</p>
+</main>
+
+<footer>
+  <div class="cadre">
+    <p class="pied-marque"><img src="/icone.svg" alt="" width="44" height="42"></p>
+    <p class="fort">Mitoyen, l’outil libre des syndics bénévoles. Partagez les murs, plus les frais de syndic.</p>
+    <p class="petit">Mitoyen ne donne pas de conseil juridique : pour une question de droit, l’ADIL de votre département répond gratuitement.</p>
+    <p class="petit"><a href="/mentions-legales/">Mentions légales et confidentialité</a></p>
+    <p class="petit">© 2026 Mitoyen. Logiciel libre sous licence AGPL-3.0.</p>
+  </div>
+</footer>
+<script>
+"use strict";
+document.getElementById("form-classeur").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var f = e.target, err = f.querySelector(".erreur");
+  var n = parseInt(f.appartements.value, 10);
+  if (!n || n < 1) {
+    err.textContent = "Indiquez le nombre d’appartements de la copropriété.";
+    err.hidden = false;
+    f.appartements.focus();
+    return;
+  }
+  err.hidden = true;
+  var testeur = f.souhait.selectedIndex === 0;
+  var corps = "Bonjour,\n\nJe souhaite " + f.souhait.value + " du classeur du conseil syndical.\n\n" +
+    "Nombre d’appartements : " + n +
+    "\nJe suis " + f.role.value +
+    "\nJ’utilise plutôt : " + f.tableur.value +
+    (f.prix.value ? "\nUn prix juste selon moi : " + f.prix.value : "") + "\n" +
+    (f.message.value.trim() ? "\n" + f.message.value.trim() + "\n" : "") + "\nCordialement,\n";
+  window.location.href = "mailto:contact@mitoyen.app?subject=" +
+    encodeURIComponent((testeur ? "Testeur classeur CS : " : "Sortie classeur CS : ") + n + " appartements") +
+    "&body=" + encodeURIComponent(corps);
+});
+</script>
+</body>
+</html>
