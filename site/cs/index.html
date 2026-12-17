@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS Mitoyen, l’outil du conseil syndical</title>
+<meta name="description" content="CS Mitoyen aide le conseil syndical à suivre son syndic professionnel : documents demandés, décisions d’AG, budget, contrats, mise en concurrence et rapport annuel. En préparation : devenez copropriété pilote.">
+<link rel="canonical" href="https://mitoyen.app/cs/">
+<meta property="og:title" content="CS Mitoyen, l’outil du conseil syndical">
+<meta property="og:description" content="Votre syndic gère. Votre conseil syndical vérifie, avec des faits datés et des rappels à temps.">
+<meta property="og:url" content="https://mitoyen.app/cs/">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://mitoyen.app/partage.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo Mitoyen">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="preload" href="/polices/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/polices/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/bascule/bascule.css">
+<style>
+  .cs-accroche .bientot { margin-bottom: 0; }
+  .cs-accroche h1 { margin-top: 18px; }
+  .cs-accroche .journal .quand { width: 84px; }
+  .cs-accroche .reserves strong { color: var(--orange); }
+  .mission .cadre > * { max-width: 820px; }
+  .mission .chapeau { margin-top: 18px; }
+  .mission .liste-texte { margin-top: 20px; }
+  .outils .portes { margin-top: 28px; }
+  .tarif .cadre > * { max-width: 820px; }
+  .tarif .chapeau { margin-top: 18px; }
+  .paliers { width: 100%; margin-top: 28px; border-collapse: collapse; font-size: 17px; }
+  .paliers th, .paliers td { padding: 14px 12px; border-bottom: 1px solid var(--filet); text-align: left; }
+  .paliers th { color: var(--encre); font-weight: 700; border-bottom: 2px solid var(--encre); }
+  .paliers td:nth-child(2) { font-weight: 700; color: var(--encre); white-space: nowrap; }
+  .paliers td:last-child, .paliers th:last-child { text-align: right; }
+  .pilote-cs .cadre > * { max-width: 820px; }
+  .pilote-cs .chapeau { margin-top: 14px; }
+  .pilote-cs form + p { margin-top: 18px; }
+  .pilote-cs .petit { margin-top: 12px; }
+  @media (max-width: 809px) {
+    .paliers { font-size: 15px; }
+    .paliers th, .paliers td { padding: 12px 6px; }
+  }
+</style>
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+
+<header class="nav">
+  <div class="cadre">
+    <a class="logo" href="/" aria-label="Mitoyen, accueil"><img src="/icone.svg" alt="" width="36" height="34">Mitoyen</a>
+    <nav class="liens" aria-label="Navigation principale">
+      <a href="/">Syndic bénévole</a>
+      <a href="/comparateur/">Comparateur de contrats</a>
+      <a class="btn plein" href="#pilote">Devenir pilote</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu">
+  <section class="accroche cs-accroche">
+    <div class="cadre">
+      <div>
+        <p><span class="bientot">CS Mitoyen · En préparation</span></p>
+        <h1>Votre syndic gère. Votre conseil syndical vérifie.</h1>
+        <p class="chapeau">L’outil du conseil syndical, quand la copropriété garde son syndic professionnel. Ce qui a été demandé, voté ou promis, daté et relancé à temps, et le rapport annuel prêt pour l’AG.</p>
+        <div class="boutons">
+          <a class="btn plein" href="#pilote">Devenir copropriété pilote</a>
+          <a class="btn vide" href="/comparateur/">Comparer des contrats de syndic</a>
+        </div>
+      </div>
+      <figure class="journal" aria-label="Aperçu du futur tableau de bord du conseil syndical, pour une copropriété fictive">
+        <figcaption><span>À suivre cette semaine</span><span class="petit">Aperçu</span></figcaption>
+        <ol>
+          <li><span class="quand">+ 1 mois</span><span><strong>Relevés bancaires demandés</strong>Toujours pas reçus. La relance est prête, avec les pénalités de retard prévues par la loi.</span></li>
+          <li><span class="quand">AG de juin</span><span><strong>Ravalement voté</strong>Le marché avec l’entreprise retenue n’est pas encore signé.</span></li>
+          <li><span class="quand">30 sept.</span><span><strong>Contrat d’ascenseur</strong>Dernier jour pour envoyer le préavis de résiliation.</span></li>
+          <li><span class="quand">Mars</span><span><strong>Rapport du conseil syndical</strong>Prêt à joindre à la convocation de l’AG.</span></li>
+        </ol>
+        <p class="reserves"><span>Points en attente chez le syndic</span><span><strong class="chiffre">2</strong> sur 4</span></p>
+      </figure>
+    </div>
+  </section>
+
+  <section class="mission pierre">
+    <div class="cadre">
+      <h2>Une mission prévue par la loi, rarement outillée.</h2>
+      <p class="chapeau">Le conseil syndical assiste le syndic et contrôle sa gestion (article 21 de la loi du 10 juillet 1965). Ce sont des bénévoles, qui le font avec un tableur, des e-mails et un classeur papier.</p>
+      <ul class="liste-texte">
+        <li><strong>Accès aux documents.</strong> Il peut demander toute pièce intéressant la copropriété. Encore faut-il suivre qui a répondu, et quand.</li>
+        <li><strong>Consultation.</strong> Au-delà du seuil voté en AG, le syndic doit le consulter avant de signer un contrat ou un marché.</li>
+        <li><strong>Mise en concurrence.</strong> Il met en concurrence le contrat de syndic avant l’AG qui le renouvelle.</li>
+        <li><strong>Compte rendu.</strong> Il rend compte chaque année de sa mission aux copropriétaires.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="modules">
+    <div class="cadre">
+      <h2>CS Mitoyen garde le fil.</h2>
+      <ul class="grille-modules">
+        <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4"/></svg>
+          <div><h3>Demandes au syndic</h3><p>Chaque pièce demandée, sa date et sa relance. Le retard se voit, sans avoir à le compter.</p></div></li>
+        <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg>
+          <div><h3>Décisions d’AG</h3><p>Chaque résolution votée et son exécution, jusqu’à la dernière réserve levée.</p></div></li>
+        <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          <div><h3>Budget</h3><p>Voté, dépensé, projeté en fin d’exercice, comparé à l’année précédente.</p></div></li>
+        <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4"/></svg>
+          <div><h3>Contrats et échéances</h3><p>Préavis, contrôles obligatoires, fin du mandat du syndic : rappelés le lundi par e-mail.</p></div></li>
+        <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h7v12H4zM13 6h7v12h-7zM7 10h1M16 10h1"/></svg>
+          <div><h3>Mise en concurrence</h3><p>Les offres de syndic comparées sur la fiche d’information officielle, et l’avis du conseil rédigé.</p></div></li>
+        <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/></svg>
+          <div><h3>Rapport annuel</h3><p>Assemblé à partir de l’année écoulée, à relire et à joindre à la convocation.</p></div></li>
+      </ul>
+      <p class="atout"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span>Des faits et des dates, sans note ni jugement sur le syndic. CS Mitoyen ne remplace ni les comptes tenus par le syndic, ni un conseil juridique.</span></p>
+    </div>
+  </section>
+
+  <section class="outils pierre" id="outils">
+    <div class="cadre">
+      <h2>Gratuit, dès aujourd’hui.</h2>
+      <div class="portes">
+        <a class="porte" href="/comparateur/">
+          <span class="quand">En ligne, version de test</span>
+          <h3>Comparateur de contrats de syndic</h3>
+          <p>Saisissez les offres reçues, rubrique par rubrique de la fiche d’information. Le comparateur estime le coût réel sur un an selon la vie de votre immeuble.</p>
+          <span class="suite">Comparer des offres →</span>
+        </a>
+        <a class="porte" href="#pilote" id="classeur">
+          <span class="quand">En test</span>
+          <h3>Classeur du conseil syndical</h3>
+          <p>Budget, décisions d’AG, travaux et contrats dans Google Sheets ou Excel. Envoyé aux conseils syndicaux qui acceptent de le tester.</p>
+          <span class="suite">Le recevoir en test ↓</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="tarif">
+    <div class="cadre">
+      <h2>Payé par la copropriété, pas par les membres.</h2>
+      <p class="chapeau">Les frais de fonctionnement du conseil syndical sont des dépenses d’administration de la copropriété (article 27 du décret du 17 mars 1967). L’abonnement est facturé au syndicat des copropriétaires et peut figurer au budget voté en AG.</p>
+      <table class="paliers">
+        <thead><tr><th scope="col">Taille de la copropriété</th><th scope="col">Prix prévu</th><th scope="col">Par lot et par an</th></tr></thead>
+        <tbody>
+          <tr><td>6 à 20 lots</td><td>79 € par an</td><td>4 à 13 €</td></tr>
+          <tr><td>21 à 50 lots</td><td>99 € par an</td><td>2 à 5 €</td></tr>
+          <tr><td>51 à 150 lots</td><td>149 € par an</td><td>1 à 3 €</td></tr>
+          <tr><td>Plus de 150 lots</td><td>249 € par an</td><td>moins de 2 €</td></tr>
+        </tbody>
+      </table>
+      <p class="source">On compte les logements, bureaux et commerces : caves et parkings ne s’ajoutent pas. Tarif indicatif, fixé à l’issue de la phase pilote. Les copropriétés pilotes l’utilisent gratuitement pendant un an.</p>
+    </div>
+  </section>
+
+  <section id="questions" class="pierre">
+    <div class="cadre">
+      <h2>Questions fréquentes</h2>
+      <div class="faq">
+        <details><summary>Le syndic doit-il donner son accord ?</summary><p>Non. CS Mitoyen est l’outil du conseil syndical, et le syndic n’y a pas accès. Il reçoit seulement les demandes que le conseil lui envoie, comme aujourd’hui par e-mail ou par courrier.</p></details>
+        <details><summary>Notre syndic a déjà un extranet. Quelle différence ?</summary><p>L’extranet montre ce que le syndic choisit de publier. CS Mitoyen suit ce que le conseil a demandé, ce que l’AG a voté et ce qui arrive à échéance, et l’historique reste à la copropriété si elle change de syndic.</p></details>
+        <details><summary>Pour quelles copropriétés ?</summary><p>Toutes celles qui ont un conseil syndical et un syndic professionnel. Le conseil syndical est obligatoire, sauf vote contraire de l’AG, à partir de 6 lots principaux ou de 15 000 € de budget annuel moyen.</p></details>
+        <details><summary>Faut-il saisir des données sur les copropriétaires ?</summary><p>Non. Les lots sont repérés par leur numéro, et les impayés suivis en montant global. Aucun nom de copropriétaire n’est nécessaire.</p></details>
+        <details><summary>Est-ce un conseil juridique ?</summary><p>Non. CS Mitoyen rappelle les règles usuelles et date les faits. Pour une question de droit, l’ADIL de votre département répond gratuitement.</p></details>
+        <details><summary>Et si la copropriété passe un jour au syndic bénévole ?</summary><p>Ce qui a été saisi, contrats, budget, décisions et travaux, reprend sa place dans <a href="/">Mitoyen</a>, l’outil des syndics bénévoles. Rien n’est à ressaisir.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section id="pilote" class="pilote-cs">
+    <div class="cadre bascule">
+      <h2>Devenir pilote ou être prévenu.</h2>
+      <p class="chapeau">Les conseils syndicaux pilotes utilisent CS Mitoyen gratuitement pendant un an, et nous disent ce qui coince. Les autres sont prévenus à l’ouverture, une seule fois.</p>
+      <p class="confidentiel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg>Rien n’est enregistré sur ce site : le bouton prépare un e-mail dans votre messagerie, que vous relisez avant de l’envoyer.</p>
+      <form class="carte" id="form-cs" novalidate>
+        <div class="deux">
+          <label class="pleine">Je souhaite <select name="souhait">
+            <option>être copropriété pilote de CS Mitoyen</option>
+            <option>être prévenu de l’ouverture</option>
+            <option>recevoir le classeur du conseil syndical en test</option></select></label>
+          <label><span class="titre-champ">Nombre de lots principaux</span> <input type="number" name="lots" min="1" max="2000" required inputmode="numeric">
+            <span class="aide">Logements, bureaux, commerces.</span></label>
+          <label><span class="titre-champ">Je suis</span> <select name="role">
+            <option>président du conseil syndical</option>
+            <option>membre du conseil syndical</option>
+            <option>copropriétaire</option></select>
+            <span class="aide"></span></label>
+          <label><span class="titre-champ">Notre syndic est</span> <select name="syndic">
+            <option>un grand réseau national</option>
+            <option>un cabinet indépendant</option>
+            <option>un syndic en ligne</option>
+            <option>je ne sais pas</option></select>
+            <span class="aide"></span></label>
+          <label><span class="titre-champ">Aujourd’hui, nous suivons</span> <select name="suivi">
+            <option>avec un tableur</option>
+            <option>sur papier</option>
+            <option>avec l’extranet du syndic</option>
+            <option>pas vraiment</option></select>
+            <span class="aide"></span></label>
+          <label class="pleine"><span class="titre-champ">En quelques mots <span class="discret">Facultatif</span></span> <textarea name="message" rows="3" maxlength="800"></textarea> <span class="aide">Ce qui vous prend le plus de temps, ou ce qui vous échappe.</span></label>
+        </div>
+        <p class="erreur" role="alert" hidden></p>
+        <div><button class="btn plein" type="submit">Préparer l’e-mail</button></div>
+      </form>
+      <p>Ou écrivez directement à <strong>contact@mitoyen.app</strong> avec le nombre de lots et votre rôle au conseil syndical.</p>
+      <p class="petit">Votre adresse sert uniquement à vous répondre ou à vous prévenir de l’ouverture. Elle n’est ni revendue ni partagée. Suppression sur simple demande à <a href="mailto:rgpd@mitoyen.app">rgpd@mitoyen.app</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="cadre">
+    <p class="pied-marque"><img src="/icone.svg" alt="" width="44" height="42"></p>
+    <p class="fort">CS Mitoyen, l’outil du conseil syndical. Une offre <a href="/">Mitoyen</a>, l’outil libre des syndics bénévoles.</p>
+    <p class="petit">Mitoyen ne fournit pas de conseil juridique. Pour une question de droit, adressez-vous à l’ADIL de votre département.</p>
+    <p class="petit"><a href="/mentions-legales/">Mentions légales et confidentialité</a></p>
+    <p class="petit">© 2026 Mitoyen.</p>
+  </div>
+</footer>
+<script>
+"use strict";
+document.getElementById("form-cs").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var f = e.target, err = f.querySelector(".erreur");
+  var n = parseInt(f.lots.value, 10);
+  if (!n || n < 1) {
+    err.textContent = "Indiquez le nombre de lots principaux de la copropriété.";
+    err.hidden = false;
+    f.lots.focus();
+    return;
+  }
+  err.hidden = true;
+  var sujets = ["Pilote CS Mitoyen", "Ouverture CS Mitoyen", "Classeur CS en test"];
+  var corps = "Bonjour,\n\nJe souhaite " + f.souhait.value + ".\n\n" +
+    "Nombre de lots principaux : " + n +
+    "\nJe suis " + f.role.value +
+    "\nNotre syndic est " + f.syndic.value +
+    "\nAujourd’hui, nous suivons " + f.suivi.value + "\n" +
+    (f.message.value.trim() ? "\n" + f.message.value.trim() + "\n" : "") + "\nCordialement,\n";
+  window.location.href = "mailto:contact@mitoyen.app?subject=" +
+    encodeURIComponent(sujets[f.souhait.selectedIndex] + " : " + n + " lots") +
+    "&body=" + encodeURIComponent(corps);
+});
+</script>
+</body>
+</html>

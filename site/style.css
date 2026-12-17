@@ -315,3 +315,20 @@ footer p + p { margin-top: 8px; }
 .annonce svg { grid-row: span 2; width: 36px; height: 36px; fill: var(--orange); }
 .annonce .date { color: var(--orange); }
 .annonce strong { color: var(--encre); }
+
+/* Aiguillage entre les deux offres (accueil) */
+.aiguillage { padding: 0 0 96px; }
+.aiguillage h2 { font-size: 30px; }
+.portes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 24px; }
+.porte { display: flex; flex-direction: column; gap: 12px; padding: 26px 26px 24px; border: 2px solid var(--encre); border-radius: 12px; background: var(--papier); text-decoration: none; }
+.porte.forte { background: var(--pierre); }
+.porte .quand { font-size: 15px; font-weight: 600; color: var(--orange); }
+.porte h3 { font: 700 28px/1.1 "Barlow Semi Condensed", "Barlow", sans-serif; letter-spacing: -0.005em; }
+.porte .suite { margin-top: auto; padding-top: 8px; font-weight: 600; color: var(--encre); }
+.porte:hover h3, .porte:focus-visible h3 { text-decoration: underline; }
+.aiguillage .source { margin-top: 18px; }
+@media (max-width: 809px) {
+  .aiguillage { padding-bottom: 64px; }
+  .portes { grid-template-columns: 1fr; }
+  .porte h3 { font-size: 24px; }
+}
