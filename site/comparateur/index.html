@@ -21,6 +21,14 @@
   .offre > summary { cursor: pointer; padding: 16px 22px; font: 700 21px/1.2 "Barlow Semi Condensed", sans-serif; color: var(--encre); display: flex; justify-content: space-between; gap: 12px; }
   .offre > summary .petit { font: 400 14px/1.4 "Barlow", sans-serif; color: var(--gris); }
   .offre .carte { margin: 0; border: 0; border-top: 1px solid var(--filet); border-radius: 0 0 10px 10px; }
+  .offre .deux { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; row-gap: 14px; }
+  .offre .deux > label { grid-row: span 3; display: grid; grid-template-rows: subgrid; row-gap: 6px; }
+  .offre .deux > label.pleine { grid-column: 1 / -1; }
+  .offre .deux > label .titre-champ { align-self: start; }
+  .offre .deux > label[hidden] { display: none; }
+  .offre .deux > label .aide:empty { display: block; height: 0; }
+  .offre .unite span { flex: none; width: 4.6rem; }
+  @media (max-width: 640px) { .offre .deux { grid-template-columns: minmax(0, 1fr); } }
   .rubrique { font-size: 13px; font-weight: 400; color: var(--gris); }
   .unite { display: flex; align-items: center; gap: 8px; }
   .unite input { flex: 1; }

@@ -75,11 +75,13 @@
     } else if (c.t === "area") {
       champ = "<textarea" + attr + ' rows="2" maxlength="600"></textarea>';
     } else if (c.t === "num") {
-      champ = '<span class="unite"><input type="text" inputmode="decimal" autocomplete="off"' + attr + "><span>" + esc(c.u) + "</span></span>";
+      champ = '<input type="text" inputmode="decimal" autocomplete="off"' + attr + ">";
     } else {
       champ = '<input type="text" maxlength="120" autocomplete="off"' + attr + ">";
     }
-    var aide = c.aide ? ' <span class="aide">' + esc(c.aide) + "</span>" : "";
+    // Chaque champ a la même structure (titre, champ + unité, aide) pour rester aligné sur sa rangée.
+    if (c.t !== "area") champ = '<span class="unite">' + champ + "<span>" + esc(c.u || "") + "</span></span>";
+    var aide = ' <span class="aide">' + esc(c.aide || "") + "</span>";
     return '<label' + (c.pleine ? ' class="pleine"' : "") + (c.si ? ' data-si="' + esc(c.si) + '"' : "") + ">" + titre + " " + champ + aide + "</label>";
   }
   function construireOffres() {
