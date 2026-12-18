@@ -332,3 +332,4 @@ footer p + p { margin-top: 8px; }
   .portes { grid-template-columns: 1fr; }
   .porte h3 { font-size: 24px; }
 }
+.porte-icone { width: 44px; height: auto; }
