@@ -1,0 +1,28 @@
+# /etc/systemd/system/uptime-kuma.service — surveillance de mitoyen.app, app.mitoyen.app et demo.mitoyen.app.
+# Uptime Kuma (logiciel libre, MIT) tourne sous l'utilisateur « kuma », sans droits d'administration.
+# Il n'écoute que sur 127.0.0.1:3001 : invisible depuis Internet, on y accède par un tunnel SSH.
+
+[Unit]
+Description=Uptime Kuma (surveillance des sites de Mitoyen)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kuma
+Group=kuma
+WorkingDirectory=/opt/uptime-kuma
+Environment=UPTIME_KUMA_HOST=127.0.0.1 UPTIME_KUMA_PORT=3001 DATA_DIR=/var/lib/uptime-kuma/data/ TZ=Europe/Paris NODE_ENV=production
+ExecStart=/usr/bin/node server/server.js
+Restart=on-failure
+RestartSec=10
+UMask=0027
+
+# Cloisonnement
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
