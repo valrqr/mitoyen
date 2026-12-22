@@ -43,22 +43,24 @@ a { color: inherit; text-underline-offset: 3px; }
 }
 .marque { display: flex; align-items: center; gap: .55rem; text-decoration: none; font-weight: 600; font-size: 1.3rem; }
 .marque img { width: 30px; height: 30px; }
-/* Barre latérale : le logo seul, plus grand et centré, le nom de la copropriété dessous */
-.barre .marque { justify-content: center; }
+/* Barre latérale : le logo aligné à gauche avec les rubriques, le nom de la copropriété dessous */
+.barre .marque { justify-content: flex-start; padding-left: .7rem; }
 .barre .marque img { width: 56px; height: 56px; }
-.copro-nom { font-size: .88rem; color: var(--gris); margin-top: -.9rem; text-align: center; }
-.barre nav { display: flex; flex-direction: column; gap: .15rem; }
+.copro-nom { font-size: .88rem; color: var(--gris); margin-top: -.9rem; padding-left: .7rem; }
+.barre nav { display: flex; flex-direction: column; gap: 0; }
+/* Lignes d'environ 40 px : resserrées, mais cible au doigt suffisante (public âgé, tablettes) */
 .barre nav a {
-  text-decoration: none; padding: .5rem .7rem; border-radius: var(--rayon); color: var(--gris);
+  text-decoration: none; padding: .35rem .7rem; min-height: 2.5rem; border-radius: var(--rayon); color: var(--gris);
 }
 .barre nav a:hover { background: var(--pierre); color: var(--encre); }
 .barre nav a[aria-current="page"] { background: var(--encre); color: var(--papier); font-weight: 500; }
-.groupe-rubriques { display: flex; flex-direction: column; gap: .15rem; margin-top: .55rem; }
+.groupe-rubriques { display: flex; flex-direction: column; gap: 0; margin-top: .55rem; }
 .barre .intertitre { margin: 0 0 .1rem; padding: 0 .7rem; font-size: .76rem; color: var(--gris); letter-spacing: .02em; }
-.barre .bas { margin-top: auto; font-size: .85rem; color: var(--gris); display: grid; gap: .6rem; }
+.barre .bas { margin-top: auto; font-size: .85rem; color: var(--gris); display: grid; gap: 0; }
 .demo { background: var(--pierre); border-radius: var(--rayon); padding: .5rem .6rem; }
 
-main { padding: 2.2rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 66rem; width: 100%; }
+/* Le contenu occupe la largeur ; les textes restent limités par --mesure */
+main { padding: 2.2rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 92rem; width: 100%; }
 h1 { font-size: 2.1rem; font-weight: 300; line-height: 1.15; margin: 0 0 .35rem; letter-spacing: -0.005em; }
 h2 { font-size: 1.3rem; font-weight: 500; margin: 2.4rem 0 .8rem; }
 h3 { font-size: 1.05rem; font-weight: 500; margin: 1.4rem 0 .5rem; }
@@ -78,7 +80,7 @@ p.discret { max-width: 52rem; }
 .erreur { color: var(--orange); font-weight: 600; }
 
 /* ----- Tableau de bord ----- */
-.colonnes { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 2.4rem; align-items: start; }
+.colonnes { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 2.4rem; align-items: start; }
 .a-faire { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
 .a-faire li > a, .a-faire li > div {
   display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; text-decoration: none;
@@ -419,8 +421,12 @@ a .icone, button .icone { margin-right: .4em; }
 a .icone:last-child:not(:first-child) { margin-right: 0; margin-left: .4em; }
 .barre nav a { display: flex; align-items: center; gap: .65rem; }
 .barre nav a .icone { margin: 0; width: 1.3rem; height: 1.3rem; }
-.barre .bas a { display: inline-flex; align-items: center; }
-.barre .bas a .icone { width: 1.15rem; height: 1.15rem; }
+/* Pied de la barre : mêmes lignes que les rubriques, sans soulignement ; relève et absence restent bien visibles */
+.barre .bas a { display: flex; align-items: center; gap: .65rem; min-height: 2.5rem; padding: .35rem .7rem;
+  border-radius: var(--rayon); color: var(--encre); text-decoration: none; font-size: .92rem; }
+.barre .bas a:hover { background: var(--pierre); }
+.barre .bas a .icone { width: 1.3rem; height: 1.3rem; margin: 0; }
+.barre .bas .demo a { display: inline; min-height: 0; padding: 0; font-size: inherit; text-decoration: underline; }
 .barre .bas button { display: inline-flex; align-items: center; justify-content: center; }
 .b-marque .icone, .marque-controle .icone, .liste-releve .pastille .icone { width: 1.1rem; height: 1.1rem; margin: 0; vertical-align: 0; }
 .b-cle { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; border-radius: 50%; vertical-align: -0.3em; color: var(--papier); background: var(--encre); }
