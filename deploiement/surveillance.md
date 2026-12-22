@@ -38,7 +38,19 @@ sudo -u kuma -H bash -c 'cd /opt/uptime-kuma && npm run setup'
 
 ## 4. Le service
 
-Le fichier du service arrive sur le serveur avec le code de Mitoyen : pousser d'abord ce dépôt, puis lancer la mise à jour habituelle (`sudo bash /opt/mitoyen/deploiement/mettre-a-jour.sh`).
+Le fichier `uptime-kuma.service` est rangé dans ce dépôt, dans `deploiement/`. Le serveur en garde une copie dans `/opt/mitoyen`, mais cette copie ne se met à jour que quand on lance la mise à jour de Mitoyen. Donc, avant la commande `cp` ci-dessous :
+
+1. sur le Mac, le commit qui contient `uptime-kuma.service` doit être poussé sur GitHub (`git push`) ;
+2. sur le serveur, lancer la mise à jour habituelle, qui récupère ce commit :
+
+```bash
+sudo bash /opt/mitoyen/deploiement/mettre-a-jour.sh
+ls /opt/mitoyen/deploiement/uptime-kuma.service
+```
+
+La seconde ligne doit afficher le chemin du fichier. Si elle répond « No such file or directory », le commit n'est pas encore sur GitHub. La mise à jour redémarre Mitoyen et la démo : quelques secondes d'interruption.
+
+Ensuite, installer le service :
 
 ```bash
 sudo cp /opt/mitoyen/deploiement/uptime-kuma.service /etc/systemd/system/
