@@ -27,6 +27,8 @@ from pathlib import Path
 
 import yaml
 
+from dates import longue
+
 CENT = Decimal("0.01")
 TAUX_MIN_FONDS_TRAVAUX = Decimal("0.05")   # 5 % du budget prévisionnel
 DUREE_MAX_MANDAT_ANS = 3
@@ -206,19 +208,19 @@ def echeances(fiche: dict, aujourd_hui: date, horizon: int = HORIZON_ALERTES_JOU
             # Pas de reconduction : le contrat s'arrête seul, il faut le renouveler à temps
             if 0 <= (ech - aujourd_hui).days <= horizon:
                 res.append(_alerte("contrat", c["objet"],
-                                   f"Se termine le {ech:%d/%m/%Y} sans reconduction : "
+                                   f"Se termine le {longue(ech)} sans reconduction : "
                                    f"renouveler ou choisir un nouveau prestataire", ech, aujourd_hui))
             continue
         limite = ajouter_mois(ech, -c["preavis_mois"])
         jours = (limite - aujourd_hui).days
         if 0 <= jours <= horizon:
             res.append(_alerte("contrat", c["objet"],
-                               f"Résilier avant le {limite:%d/%m/%Y} pour changer de prestataire "
-                               f"(préavis {c['preavis_mois']} mois, échéance le {ech:%d/%m/%Y})",
+                               f"Résilier avant le {longue(limite)} pour changer de prestataire "
+                               f"(préavis {c['preavis_mois']} mois, échéance le {longue(ech)})",
                                limite, aujourd_hui))
         elif jours < 0 <= (ech - aujourd_hui).days:
             res.append(_alerte("contrat", c["objet"],
-                               f"Préavis dépassé : reconduction automatique le {ech:%d/%m/%Y}",
+                               f"Préavis dépassé : reconduction automatique le {longue(ech)}",
                                ech, aujourd_hui, niveau="info"))
 
     # 2. Diagnostics : manquants ou bientôt périmés
@@ -229,7 +231,7 @@ def echeances(fiche: dict, aujourd_hui: date, horizon: int = HORIZON_ALERTES_JOU
         elif d.get("validite_ans"):
             fin = ajouter_mois(d["realise_le"], 12 * d["validite_ans"])
             if (fin - aujourd_hui).days <= horizon:
-                res.append(_alerte("diagnostic", d["libelle"], f"Validité jusqu'au {fin:%d/%m/%Y} : à renouveler",
+                res.append(_alerte("diagnostic", d["libelle"], f"Validité jusqu'au {longue(fin)} : à renouveler",
                                    fin, aujourd_hui))
 
     # 3. AG annuelle : dans les N mois suivant la clôture de l'exercice
@@ -243,15 +245,15 @@ def echeances(fiche: dict, aujourd_hui: date, horizon: int = HORIZON_ALERTES_JOU
     if 0 <= jours_ag <= horizon:
         convoc = limite_ag - timedelta(days=DELAI_CONVOCATION_AG_JOURS)
         res.append(_alerte("ag", "Assemblée générale annuelle",
-                           f"À tenir avant le {limite_ag:%d/%m/%Y} (exercice clos le {cloture:%d/%m/%Y}). "
-                           f"Convocations à envoyer au plus tard le {convoc:%d/%m/%Y}",
+                           f"À tenir avant le {longue(limite_ag)} (exercice clos le {longue(cloture)}). "
+                           f"Convocations à envoyer au plus tard le {longue(convoc)}",
                            limite_ag, aujourd_hui))
 
     # 4. Mandat du syndic
     fin_mandat: date = gouv["syndic"]["fin_mandat"]
     if 0 <= (fin_mandat - aujourd_hui).days <= horizon:
         res.append(_alerte("mandat", "Mandat du syndic",
-                           f"Se termine le {fin_mandat:%d/%m/%Y} : prévoir le renouvellement à l'ordre du jour de l'AG",
+                           f"Se termine le {longue(fin_mandat)} : prévoir le renouvellement à l'ordre du jour de l'AG",
                            fin_mandat, aujourd_hui))
 
     # 5. Plan de travaux : lignes de cette année ou de l'an prochain sans dossier ouvert

@@ -45,6 +45,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from fiche_copro import _alerte, ajouter_mois, total_budget
+from dates import longue
 
 # Période de construction de la fiche synthétique → (première année, dernière année possibles)
 PERIODES = {
@@ -227,11 +228,11 @@ def _apres_ag(o, decl, ag, mois, jour, quoi):
                     "Date de l'AG d'approbation des comptes absente de la fiche (section comptes_approuves).", None, decl)
     limite = ajouter_mois(ag, mois)
     if decl and decl["type"] == "fait" and _date(decl["fait_le"]) >= ag:
-        return _res(o, "oui", "Toutes les copropriétés", "a_jour", f"{quoi} le {_date(decl['fait_le']):%d/%m/%Y}.",
+        return _res(o, "oui", "Toutes les copropriétés", "a_jour", f"{quoi} le {longue(_date(decl['fait_le']))}.",
                     None, decl)
     statut = "en_retard" if jour > limite else "a_faire"
     return _res(o, "oui", "Toutes les copropriétés", statut,
-                f"À faire avant le {limite:%d/%m/%Y} (AG du {ag:%d/%m/%Y}).", limite, decl)
+                f"À faire avant le {longue(limite)} (AG du {longue(ag)}).", limite, decl)
 
 
 def _par_diagnostic(o, fiche, concerne, pourquoi, decl, jour):
@@ -248,11 +249,11 @@ def _par_diagnostic(o, fiche, concerne, pourquoi, decl, jour):
     if d.get("validite_ans"):
         fin = ajouter_mois(fait, 12 * int(d["validite_ans"]))
         if fin < jour:
-            return _res(o, concerne, pourquoi, "en_retard", f"Réalisé le {fait:%d/%m/%Y}, périmé depuis le {fin:%d/%m/%Y}.",
+            return _res(o, concerne, pourquoi, "en_retard", f"Réalisé le {longue(fait)}, périmé depuis le {longue(fin)}.",
                         fin, decl)
-        return _res(o, concerne, pourquoi, "a_jour", f"Réalisé le {fait:%d/%m/%Y}, valable jusqu'au {fin:%d/%m/%Y}.",
+        return _res(o, concerne, pourquoi, "a_jour", f"Réalisé le {longue(fait)}, valable jusqu'au {longue(fin)}.",
                     fin, decl)
-    return _res(o, concerne, pourquoi, "a_jour", f"Réalisé le {fait:%d/%m/%Y}. À tenir à jour après chaque repérage ou travaux.",
+    return _res(o, concerne, pourquoi, "a_jour", f"Réalisé le {longue(fait)}. À tenir à jour après chaque repérage ou travaux.",
                 None, decl)
 
 
@@ -265,7 +266,7 @@ def _periodique(o, concerne, pourquoi, decl, mois, jour, inconnu):
     prochain = ajouter_mois(fait, mois)
     statut = "en_retard" if prochain < jour else "a_jour"
     return _res(o, concerne, pourquoi, statut,
-                f"Fait le {fait:%d/%m/%Y} ; prochain avant le {prochain:%d/%m/%Y}.", prochain, decl)
+                f"Fait le {longue(fait)} ; prochain avant le {longue(prochain)}.", prochain, decl)
 
 
 def evaluer(fiche: dict, decls: dict[str, dict], jour: date, ags: list | None = None) -> list[dict]:
@@ -289,7 +290,7 @@ def evaluer(fiche: dict, decls: dict[str, dict], jour: date, ags: list | None = 
         elif i == "assurance_rc":
             c = next((c for c in fiche.get("contrats", []) if "assurance" in c.get("objet", "").lower()), None)
             res.append(_res(o, "oui", "Toutes les copropriétés", "a_jour" if c else "a_faire",
-                            f"Contrat « {c['objet']} » ({c['prestataire']}), échéance le {_date(c['echeance']):%d/%m/%Y}. "
+                            f"Contrat « {c['objet']} » ({c['prestataire']}), échéance le {longue(_date(c['echeance']))}. "
                             "Vérifiez qu'il couvre la responsabilité civile du syndicat." if c else
                             "Aucun contrat d'assurance dans la fiche.", None, decl))
         elif i == "fonds_travaux":
@@ -347,7 +348,7 @@ def evaluer(fiche: dict, decls: dict[str, dict], jour: date, ags: list | None = 
                 res.append(_res(o, "non", "Chauffage individuel", "non_concerne", "Chauffage individuel.", None, decl))
             elif decl and decl["type"] == "fait":
                 res.append(_res(o, c, "Chauffage collectif", "a_jour",
-                                f"Individualisation en place depuis le {_date(decl['fait_le']):%d/%m/%Y}.", None, decl))
+                                f"Individualisation en place depuis le {longue(_date(decl['fait_le']))}.", None, decl))
             else:
                 res.append(_res(o, c, "Chauffage collectif", "a_verifier",
                                 "Obligatoire si la consommation dépasse un seuil et si l'installation le permet "

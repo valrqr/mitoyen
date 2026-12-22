@@ -69,7 +69,7 @@ def test_echeancier_copro():
 def test_echeancier_ag_et_urgence():
     r = c.get("/copros/mimosas/echeancier", params={"au": "2027-06-01"}, headers=H).json()
     ag = next(a for a in r["alertes"] if a["type"] == "ag")
-    assert ag["date"] == "2027-06-30" and ag["niveau"] == "urgent" and "09/06/2027" in ag["message"]
+    assert ag["date"] == "2027-06-30" and ag["niveau"] == "urgent" and "9 juin 2027" in ag["message"]
     assert r["alertes"][0]["niveau"] == "urgent"     # les urgences en premier
 
 

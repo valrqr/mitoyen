@@ -25,7 +25,7 @@ def _par_id(liste):
 
 def test_mimosas_sans_declaration(fiche):
     o = _par_id(O.evaluer(fiche, {}, JOUR))
-    assert o["registre"]["statut"] == "en_retard" and "20/07/2026" in o["registre"]["detail"]
+    assert o["registre"]["statut"] == "en_retard" and "20 juillet 2026" in o["registre"]["detail"]
     assert o["pv_notifie"]["statut"] == "en_retard"
     assert o["dpe_collectif"]["statut"] == "a_faire"            # permis avant 2013, pas encore réalisé
     assert o["pppt"]["statut"] == "a_jour" and o["amiante"]["statut"] == "a_jour"
@@ -48,7 +48,7 @@ def test_declarations_et_journal(tmp_path, fiche):
     O.declarer(tmp_path, "c", "carnet_entretien", JOUR, fait_le="2026-09-01")
     o = _par_id(O.evaluer(fiche, O.declarations(tmp_path, "c"), JOUR))
     assert o["registre"]["statut"] == "a_jour" and o["registre"]["declaration"]["note"] == "Attestation téléchargée"
-    assert o["ascenseur_controle"]["statut"] == "en_retard" and "01/03/2026" in o["ascenseur_controle"]["detail"]
+    assert o["ascenseur_controle"]["statut"] == "en_retard" and "1er mars 2026" in o["ascenseur_controle"]["detail"]
     assert o["carnet_entretien"]["statut"] == "a_jour"
     # Une déclaration plus récente remplace la précédente ; le journal garde tout
     O.declarer(tmp_path, "c", "ascenseur_controle", JOUR, fait_le="2026-04-15")

@@ -20,6 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from rappel_ag import VTIMEZONE, RappelInvalide, _echapper, _plier, heure_de
+from dates import longue
 
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
         "novembre", "décembre"]
@@ -42,7 +43,7 @@ def evenements(alertes: list[dict], ags: list[dict], appels: list[dict], calendr
         if cal:
             ev.append({"date": date.fromisoformat(cal["limite_notification"]),
                        "titre": "Dernier jour pour notifier les convocations",
-                       "detail": f"{a['titre']} du {d:%d/%m/%Y}", "type": "ag", "niveau": "important",
+                       "detail": f"{a['titre']} du {longue(d)}", "type": "ag", "niveau": "important",
                        "uid": f"ag-{a['id']}-convocations", "ag": a["id"]})
     for p in appels:
         ev.append({"date": p["date"], "titre": f"Appel de fonds du {p['trimestre']}"
