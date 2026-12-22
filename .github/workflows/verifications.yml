@@ -27,10 +27,14 @@ jobs:
       - name: Dépendances
         run: |
           python -m pip install --upgrade pip
-          pip install -r moteur/requirements.txt pytest httpx bandit pip-audit
+          pip install -r moteur/requirements.txt pytest httpx httpx2 bandit pip-audit
       - name: Tests
         run: python -m pytest -q
       - name: Analyse de sécurité du code (bandit)
         run: bandit -q -r core moteur scripts --severity-level medium
       - name: Failles connues dans les dépendances (pip-audit)
-        run: pip-audit -r moteur/requirements.txt
+        # CVE-2026-137940 (Pillow 13.0.0, ImageMath : division d'un entier 32 bits par -1) : aucune
+        # version corrigée publiée au 22/12/2026. Mitoyen n'utilise pas ImageMath (seulement Image et
+        # ImageOps pour retirer les métadonnées des photos) : faille non atteignable. Exception à retirer
+        # dès qu'une version corrigée de Pillow sort.
+        run: pip-audit -r moteur/requirements.txt --ignore-vuln CVE-2026-137940
