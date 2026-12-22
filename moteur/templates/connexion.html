@@ -7,6 +7,31 @@
 </head>
 <body>
 <div class="connexion">
+  {% if mode_code %}
+  {% if etape == "code" %}
+  <form class="formulaire" method="post" action="/app/connexion/code">
+    <a class="marque" href="/app"><img src="/statique/icone_64.png" alt="">Mitoyen</a>
+    {% if info %}<p class="discret" role="status" style="margin:0">{{ info }}</p>{% endif %}
+    <label>Code reçu à l'adresse {{ adresse }}
+      <input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" required autofocus>
+    </label>
+    {% if erreur %}<p class="erreur" role="alert" style="margin:0">{{ erreur }}</p>{% endif %}
+    <button type="submit">Se connecter</button>
+    <p class="discret" style="margin:0"><a href="/app/connexion">Changer d'adresse ou demander un nouveau code</a></p>
+  </form>
+  {% else %}
+  <form class="formulaire" method="post" action="/app/connexion/code/demande">
+    <a class="marque" href="/app"><img src="/statique/icone_64.png" alt="">Mitoyen</a>
+    <p class="discret" style="margin:0">Partagez les murs, plus les frais de syndic.</p>
+    <label>Votre adresse e-mail
+      <input type="email" name="adresse" autocomplete="email" required autofocus>
+    </label>
+    {% if erreur %}<p class="erreur" role="alert" style="margin:0">{{ erreur }}</p>{% endif %}
+    <button type="submit">Recevoir un code</button>
+    <p class="discret" style="margin:0">Pas de mot de passe : Mitoyen vous envoie un code à 6 chiffres, valable 10 minutes.</p>
+  </form>
+  {% endif %}
+  {% else %}
   <form class="formulaire" method="post" action="{{ '/app/connexion/demo' if demo_ouverte else '/app/connexion' }}">
     <a class="marque" href="/app"><img src="/statique/icone_64.png" alt="">Mitoyen</a>
     <p class="discret" style="margin:0">Partagez les murs, plus les frais de syndic.</p>
@@ -21,6 +46,7 @@
     <button type="submit">Se connecter</button>
     {% endif %}
   </form>
+  {% endif %}
 </div>
 </body>
 </html>

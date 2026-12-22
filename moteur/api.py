@@ -120,6 +120,8 @@ import convocation  # noqa: E402
 import agenda  # noqa: E402
 import affiche_hall  # noqa: E402
 import plan_travaux  # noqa: E402
+import acces  # noqa: E402
+import courriel  # noqa: E402
 import vente  # noqa: E402
 import banque  # noqa: E402
 import impayes  # noqa: E402
@@ -178,8 +180,17 @@ cle_api = APIKeyHeader(name="X-API-Key", auto_error=False,
                        description="La valeur de MOTEUR_TOKEN (fichier .env)")
 
 
+def mode_code() -> bool:
+    """Offre hébergée : connexion par code e-mail et comptes par personne (MITOYEN_ACCES=code).
+    Sinon, auto-hébergement : un mot de passe unique."""
+    return os.getenv("MITOYEN_ACCES", "") == "code"
+
+
 def verifier_cle(request: Request, x_api_key: str | None = Security(cle_api)) -> None:
     if request.session.get("syndic"):          # connecté à l'interface web
+        copro = request.path_params.get("copro")
+        if copro and mode_code() and copro not in (request.session.get("copros") or {}):
+            raise HTTPException(404, "Copropriété inconnue")
         return
     if not TOKEN:
         raise HTTPException(500, "MOTEUR_TOKEN n'est pas défini côté moteur")

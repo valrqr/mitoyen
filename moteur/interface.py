@@ -7,7 +7,8 @@ framework JavaScript, pas de service externe : la police et htmx sont servis par
 l'application.
 
 Connexion : un mot de passe (INTERFACE_MOT_DE_PASSE, à défaut MOTEUR_TOKEN) ouvre une
-session signée de 8 heures. Les PDF sont ceux des routes existantes de l'API, qui
+session signée de 8 heures. Offre hébergée (MITOYEN_ACCES=code) : chacun se connecte avec un
+code reçu par e-mail et ne voit que ses copropriétés (core/acces.py). Les PDF sont ceux des routes existantes de l'API, qui
 acceptent la session du syndic à la place de la clé.
 
 Les écrans de séance d'AG sur tablette et le suivi de chantier relèvent du dépôt privé.
@@ -164,11 +165,20 @@ def connecte(request: Request) -> bool:
     return bool(request.session.get("syndic"))
 
 
+def copros_visibles(request: Request) -> list[str]:
+    """Toutes les copropriétés avec le mot de passe unique ; celles du compte avec le code e-mail."""
+    toutes = A.lister_copros()
+    if not A.mode_code():
+        return toutes
+    autorisees = request.session.get("copros") or {}
+    return [c for c in toutes if c in autorisees]
+
+
 def page(request: Request, gabarit: str, copro: str | None = None, **ctx) -> HTMLResponse:
     fiche = A.fiche_de(copro) if copro else None
     ctx.setdefault("onglet", gabarit.split(".")[0])
     return templates.TemplateResponse(request, gabarit, {
-        "copro": copro, "fiche": fiche, "copros": A.lister_copros(), "jour": aujourdhui(request),
+        "copro": copro, "fiche": fiche, "copros": copros_visibles(request), "jour": aujourdhui(request),
         "jour_demo": None if demo.actif() else request.session.get("au"),
         "message": request.session.pop("message", None), "demo": demo.actif(), "demo_ouverte": demo.ouverte(),
         "petite_copro": bool(fiche) and A.consultation.regime(fiche)["applicable"],
@@ -179,7 +189,7 @@ def exiger(request: Request, copro: str | None = None) -> None:
     if not connecte(request):
         raise HTTPException(303, headers={"Location": "/app/connexion"})
     if copro is not None:
-        if copro not in A.lister_copros():
+        if copro not in copros_visibles(request):
             raise HTTPException(404, "Copropriété inconnue")
 
 
@@ -198,17 +208,70 @@ def mot_de_passe_attendu() -> str:
 # --------------------------------------------------------------------------- #
 @routeur.get("/connexion", response_class=HTMLResponse)
 def connexion_page(request: Request):
-    return page(request, "connexion.html", erreur=None)
+    return page(request, "connexion.html", erreur=None, mode_code=_code_actif(), etape="adresse")
+
+
+def _code_actif() -> bool:
+    """Connexion par code e-mail : offre hébergée, hors démonstration."""
+    return A.mode_code() and not demo.actif()
 
 
 @routeur.post("/connexion", response_class=HTMLResponse)
 def connexion(request: Request, mot_de_passe: str = Form(...)):
+    if _code_actif():
+        raise HTTPException(404)
     attendu = mot_de_passe_attendu()
     if attendu and hmac.compare_digest(mot_de_passe.encode(), attendu.encode()):
         request.session.clear()
         request.session["syndic"] = True
         return retour("/app", None)
     return page(request, "connexion.html", erreur="Mot de passe incorrect.")
+
+
+MESSAGE_CODE = ("Si cette adresse a accès à Mitoyen, un code à 6 chiffres vient de lui être envoyé. "
+                "Il est valable 10 minutes.")
+
+
+@routeur.post("/connexion/code/demande", response_class=HTMLResponse)
+def connexion_demande_code(request: Request, adresse: str = Form(...)):
+    """Toujours la même réponse, que l'adresse ait un compte ou non."""
+    if not _code_actif():
+        raise HTTPException(404)
+    try:
+        a = A.acces.normaliser(adresse)
+    except A.acces.AccesInvalide as e:
+        return page(request, "connexion.html", erreur=str(e), mode_code=True, etape="adresse")
+    erreur = None
+    code = A.acces.demander_code(A.DOSSIER_DATA, A.SECRET_SESSION, a)
+    if code:
+        try:
+            A.courriel.envoyer(a, "Votre code de connexion Mitoyen",
+                               f"Bonjour,\n\nVotre code de connexion à Mitoyen : {code}\n\n"
+                               "Il est valable 10 minutes et ne sert qu'une fois.\n"
+                               "Si vous n'avez pas demandé ce code, ignorez ce message : "
+                               "personne ne peut se connecter sans lui.\n\nMitoyen")
+        except A.courriel.CourrielIndisponible:
+            erreur = "L'envoi du code a échoué. Réessayez dans quelques minutes."
+    request.session.clear()
+    request.session["adresse_en_cours"] = a
+    return page(request, "connexion.html", erreur=erreur, mode_code=True, etape="code", adresse=a,
+                info=None if erreur else MESSAGE_CODE)
+
+
+@routeur.post("/connexion/code", response_class=HTMLResponse)
+def connexion_code(request: Request, code: str = Form(...)):
+    if not _code_actif():
+        raise HTTPException(404)
+    a = request.session.get("adresse_en_cours")
+    if not a:
+        return retour("/app/connexion")
+    c = A.acces.verifier_code(A.DOSSIER_DATA, A.SECRET_SESSION, a, code)
+    if not c:
+        return page(request, "connexion.html", erreur="Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.",
+                    mode_code=True, etape="code", adresse=a)
+    request.session.clear()
+    request.session.update({"syndic": True, "compte": a, "copros": c["copros"]})
+    return retour("/app")
 
 
 @routeur.post("/connexion/demo")
@@ -231,7 +294,7 @@ def deconnexion(request: Request):
 @routeur.get("", response_class=HTMLResponse)
 def accueil(request: Request):
     exiger(request)
-    copros = A.lister_copros()
+    copros = copros_visibles(request)
     if len(copros) == 1:
         return retour(f"/app/{copros[0]}")
     return page(request, "choix.html", onglet="choix")
