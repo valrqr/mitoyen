@@ -85,13 +85,10 @@ p.discret { max-width: 52rem; }
   background: var(--papier); border: 1px solid var(--filet); border-left: 5px solid var(--filet);
   border-radius: var(--rayon); padding: .9rem 1.1rem;
 }
-/* Tableau de bord : une flèche orange à gauche de chaque tâche urgente ; les autres restent alignées */
-.avec-fleches li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .5rem; align-items: center; }
-.avec-fleches li > a, .avec-fleches li > div { grid-column: 2; }
-.avec-fleches .fleche-urgent { grid-column: 1; grid-row: 1; width: 2rem; height: 2rem; color: var(--orange); vertical-align: 0; }
 .a-faire li > a:hover { border-color: var(--encre); }
-.a-faire .urgent { border-left-color: var(--orange) !important; }
-.a-faire .important { border-left-color: var(--encre) !important; }
+/* Tableau de bord : toutes les cartes ont la même bordure ; l'urgence se lit au repère daté (trait orange + mot en encre) */
+.echeance-urgente { display: inline-flex; align-items: center; gap: .4rem; color: var(--encre); font-weight: 600; }
+.echeance-urgente .repere { display: inline-block; width: 4px; height: 1.05em; border-radius: 2px; background: var(--orange); }
 .a-faire strong { font-size: 1.12rem; font-weight: 600; }
 .a-faire .quand { color: var(--gris); font-size: .9rem; white-space: nowrap; }
 .a-faire .detail { grid-column: 1 / -1; color: var(--gris); font-size: .93rem; }
@@ -122,9 +119,11 @@ p.discret { max-width: 52rem; }
 .aide-agenda th { width: 11rem; text-align: left; }
 .vide { background: var(--papier); border: 1px dashed var(--filet); border-radius: var(--rayon); padding: 1.4rem; }
 
-.chiffres { display: grid; gap: 1.3rem; background: var(--papier); border-top: 3px solid var(--encre); padding: 1.2rem 1.2rem 1.4rem; }
+.chiffres { display: grid; gap: 1.3rem; background: var(--papier); border: 1px solid var(--filet); border-radius: var(--rayon); padding: 1rem 1rem 1.1rem; }
 .chiffre span { display: block; color: var(--gris); font-size: .9rem; }
-.chiffre b { display: block; font-size: 1.9rem; font-weight: 500; line-height: 1.15; color: var(--orange); font-variant-numeric: tabular-nums; }
+.chiffre b { display: block; font-size: 1.9rem; font-weight: 500; line-height: 1.15; color: var(--encre); font-variant-numeric: tabular-nums; }
+/* Seul chiffre en orange : les impayés (règle de la charte) */
+.chiffre.impayes b { color: var(--orange); }
 .chiffre small { color: var(--gris); font-size: .85rem; }
 .chiffre.neutre b { color: var(--encre); }
 

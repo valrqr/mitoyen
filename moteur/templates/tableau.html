@@ -1,17 +1,16 @@
 {% extends "base.html" %}
 {% block contenu %}
 <h1>{% if a_faire %}{{ a_faire|length + reste }} chose{{ "s" if (a_faire|length + reste) > 1 }} à faire{% else %}Rien d'urgent{% endif %}</h1>
-<p class="chapeau">Les plus pressées en premier.</p>
+<p class="chapeau">Les plus pressées en premier</p>
 <div class="colonnes">
   <section aria-label="À faire">
     {% if a_faire %}
-    <ul class="a-faire avec-fleches">
+    <ul class="a-faire">
       {% for t in a_faire %}
       <li>
-        {% if t.niveau == "urgent" %}{{ icone("arrow_forward", "fleche-urgent") }}{% endif %}
         {% if t.lien %}<a href="{{ t.lien }}" class="{{ t.niveau }}">{% else %}<div class="{{ t.niveau }}">{% endif %}
           <strong>{{ t.texte }}</strong>
-          <span class="quand">{% if t.niveau == "urgent" %}<span class="niveau">Urgent</span>{% elif t.date %}{{ t.date|date_fr }}{% endif %}</span>
+          <span class="quand">{% if t.niveau == "urgent" %}<span class="echeance-urgente"><span class="repere" aria-hidden="true"></span>{% if t.date %}Échéance : {{ t.date|date_fr }}{% else %}Urgent{% endif %}</span>{% elif t.date %}{{ t.date|date_fr }}{% endif %}</span>
           <span class="detail">{{ t.detail }}</span>
         {% if t.lien %}</a>{% else %}</div>{% endif %}
       </li>
@@ -54,7 +53,7 @@
   </section>
 
   <aside class="chiffres" aria-label="Chiffres clés">
-    <div class="chiffre{{ ' neutre' if not imp or not imp.total_impayes|float }}"><span>Impayés</span>
+    <div class="chiffre impayes{{ ' neutre' if not imp or not imp.total_impayes|float }}"><span>Impayés</span>
       {% if imp %}<b>{{ imp.total_impayes|euros_rond }}</b>
         <small>{{ imp.nb_debiteurs }} copropriétaire{{ "s" if imp.nb_debiteurs > 1 }} en retard{% if imp.dont_a_confirmer|float > 0 %}, dont {{ imp.dont_a_confirmer|euros_rond }} peut-être déjà payés{% endif %}</small>
       {% else %}<b>—</b><small><a href="/app/{{ copro }}/impayes">Importez un relevé</a> pour les connaître.</small>{% endif %}
