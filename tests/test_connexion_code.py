@@ -138,3 +138,81 @@ def test_auto_hebergement_inchange(monkeypatch):
     n.post("/app/connexion", data={"mot_de_passe": os.environ["MOTEUR_TOKEN"]})
     assert n.get("/app/tilleuls").status_code == 200
     assert TestClient(app).post("/app/connexion/code/demande", data={"adresse": "a@b.fr"}).status_code == 404
+
+
+# --------------------------------------------------------------------------- #
+# Appareils connectés (30 jours) et code redemandé pour les actions sensibles
+# --------------------------------------------------------------------------- #
+def test_appareil_30_jours_et_empreinte_seule(racine):
+    ident = acces.ouvrir_appareil(racine, "syndic@exemple.fr", "Mozilla/5.0 (Macintosh; Mac OS X) Firefox/130.0", T0)
+    stocke = (Path(racine) / "_acces" / "appareils.json").read_text()
+    assert ident not in stocke and "Firefox sur Mac" in stocke and "Mozilla" not in stocke
+    assert acces.appareil_valide(racine, "syndic@exemple.fr", ident, T0 + timedelta(days=29))
+    assert not acces.appareil_valide(racine, "syndic@exemple.fr", ident, T0 + timedelta(days=31))
+    assert not acces.appareil_valide(racine, "autre@exemple.fr", ident, T0)
+
+
+def test_fermer_un_ou_tous_et_retrait_du_compte(racine):
+    a = acces.ouvrir_appareil(racine, "syndic@exemple.fr", "Chrome/120 Android", T0)
+    b = acces.ouvrir_appareil(racine, "syndic@exemple.fr", "Safari iPhone", T0)
+    liste = acces.appareils(racine, "syndic@exemple.fr", b, T0)
+    assert [x["courant"] for x in liste] == [True, False]
+    assert acces.fermer_appareil(racine, "syndic@exemple.fr", cle=liste[1]["cle"])
+    assert not acces.appareil_valide(racine, "syndic@exemple.fr", a, T0)
+    assert acces.appareil_valide(racine, "syndic@exemple.fr", b, T0)
+    acces.retirer_acces(racine, "syndic@exemple.fr")
+    assert not acces.appareil_valide(racine, "syndic@exemple.fr", b, T0)
+
+
+def test_deconnecter_partout_prend_effet_aussitot(heberge):
+    n1, _ = _connecter(heberge)
+    n2, _ = _connecter(heberge)
+    assert n1.get("/app/mimosas").status_code == 200
+    page = n2.get("/app/appareils").text
+    assert page.count("Déconnecter</button>") == 2 and "(cet appareil)" in page
+    r = n2.post("/app/appareils/tous", follow_redirects=False)
+    assert r.headers["location"] == "/app/connexion"
+    assert "2 appareils déconnectés" in n2.get("/app/connexion").text
+    assert n1.get("/app/mimosas", follow_redirects=False).status_code == 303   # l'autre appareil aussi
+    assert n1.get("/copros/mimosas/fiche").status_code == 401                 # et par l'API
+
+
+def test_se_deconnecter_retire_l_appareil(heberge):
+    n, _ = _connecter(heberge)
+    assert len(acces.appareils(A.DOSSIER_DATA, "syndic@exemple.fr")) >= 1
+    avant = len(acces.appareils(A.DOSSIER_DATA, "syndic@exemple.fr"))
+    n.post("/app/deconnexion")
+    assert len(acces.appareils(A.DOSSIER_DATA, "syndic@exemple.fr")) == avant - 1
+
+
+def test_acces_retire_pris_en_compte_sans_reconnexion(heberge):
+    acces.donner_acces(A.DOSSIER_DATA, "syndic@exemple.fr", "tilleuls", "conseil")
+    n, _ = _connecter(heberge)
+    assert n.get("/app/tilleuls").status_code == 200
+    acces.retirer_acces(A.DOSSIER_DATA, "syndic@exemple.fr", "tilleuls")
+    assert n.get("/app/tilleuls").status_code == 404
+
+
+def test_action_sensible_redemande_le_code(heberge, monkeypatch):
+    n, _ = _connecter(heberge)
+    assert n.get("/app/mimosas/coproprietaires/fiche.yaml").status_code == 200      # code saisi à l'instant
+    monkeypatch.setattr(acces, "confirmation_recente", lambda code_le, maintenant=None: False)
+    r = n.get("/app/mimosas/coproprietaires/fiche.yaml", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/app/confirmer?suite=/app/mimosas/coproprietaires/fiche.yaml"
+    page = n.get(r.headers["location"]).text
+    assert "Confirmer avec un code" in page
+    assert n.post("/app/confirmer", data={"code": "000000"}).text.count("Code incorrect") == 1
+    code = re.search(r"\b(\d{6})\b", heberge[-1][1]).group(1)
+    monkeypatch.setattr(acces, "confirmation_recente", lambda code_le, maintenant=None: True)
+    r = n.post("/app/confirmer", data={"code": code}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/app/mimosas/coproprietaires/fiche.yaml"
+
+
+def test_pas_de_redirection_vers_un_autre_site(heberge, monkeypatch):
+    monkeypatch.setattr(acces, "CODES_PAR_FENETRE", 10)
+    n, _ = _connecter(heberge)
+    for suite in ("https://exemple.com", "//exemple.com", "/app/../etc", "/autre"):
+        n.get("/app/confirmer", params={"suite": suite})
+        code = re.search(r"\b(\d{6})\b", heberge[-1][1]).group(1)
+        r = n.post("/app/confirmer", data={"code": code}, follow_redirects=False)
+        assert r.headers["location"] == "/app", suite

@@ -28,6 +28,7 @@ MAJORITES_SIMPLES = {
     "24": "majorité des voix exprimées",
     "25": "majorité des voix de tous les copropriétaires",
     "26": "double majorité (en nombre et deux tiers des voix)",
+    "unanimite": "unanimité de tous les copropriétaires",
 }
 
 

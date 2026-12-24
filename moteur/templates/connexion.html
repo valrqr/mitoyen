@@ -23,6 +23,7 @@
   <form class="formulaire" method="post" action="/app/connexion/code/demande">
     <a class="marque" href="/app"><img src="/statique/icone_64.png" alt="">Mitoyen</a>
     <p class="discret" style="margin:0">Partagez les murs, plus les frais de syndic.</p>
+    {% if message %}<p role="status" style="margin:0">{{ message }}</p>{% endif %}
     <label>Votre adresse e-mail
       <input type="email" name="adresse" autocomplete="email" required autofocus>
     </label>

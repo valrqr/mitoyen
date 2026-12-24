@@ -24,7 +24,7 @@
       <tbody>
       {% for r in a.resolutions %}
       <tr><td class="nombre">{{ r.num }}</td>
-        <td>{{ r.titre }}<br><span class="discret">{% if r.majorite == "info" %}Point d'information, sans vote{% else %}Article {{ r.majorite }}{% endif %}
+        <td>{{ r.titre }}<br><span class="discret">{% if r.majorite == "info" %}Point d'information, sans vote{% elif r.majorite == "unanimite" %}Unanimité{% else %}Article {{ r.majorite }}{% endif %}
           {%- set c = couts.get(r.num) %}{% if c %} · {{ c.total|euros }}{% if c.nature == "annuel" %} par an{% if c.source == "budget_actuel" %} (budget actuel){% endif %}{% elif c.echeances > 1 %} en {{ c.echeances }} appels{% endif %}{% endif %}</span></td></tr>
       {% endfor %}
       </tbody>

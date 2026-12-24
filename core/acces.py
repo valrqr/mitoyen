@@ -14,9 +14,20 @@ pas qui utilise Mitoyen.
 
 L'auto-hébergement garde le mot de passe unique : ce module ne sert que si MITOYEN_ACCES=code.
 
+Une fois le code accepté, l'appareil reste connecté 30 jours. Chaque appareil connecté est
+enregistré côté serveur : la page « Mes appareils » les liste et permet d'en déconnecter un, ou
+tous d'un coup (téléphone perdu, ordinateur prêté). Le cookie de session ne suffit donc pas :
+un appareil retiré de la liste est déconnecté à sa requête suivante. On ne garde ni l'adresse IP
+ni le navigateur complet, seulement un libellé (« Firefox sur Mac »).
+
+Pour les actions sensibles (export complet des données, dossier de transfert), le code est
+redemandé s'il date de plus de 15 minutes.
+
 Fichiers, dans le dossier des données (droits 600) :
-    _acces/comptes.json   {adresse: {"nom": str | None, "copros": {copro: rôle}}}
-    _acces/codes.json     {adresse: {"hache", "expire", "essais", "demandes": [horodatages]}}
+    _acces/comptes.json    {adresse: {"nom": str | None, "copros": {copro: rôle}}}
+    _acces/codes.json      {adresse: {"hache", "expire", "essais", "demandes": [horodatages]}}
+    _acces/appareils.json  {adresse: {empreinte: {"libelle", "cree", "vu", "expire"}}}
+                           (l'empreinte est le SHA-256 de l'identifiant du cookie, jamais l'identifiant)
 """
 
 from __future__ import annotations
@@ -35,6 +46,9 @@ DUREE_CODE = timedelta(minutes=10)
 ESSAIS_MAX = 5
 CODES_PAR_FENETRE = 3
 FENETRE = timedelta(minutes=15)
+DUREE_APPAREIL = timedelta(days=30)
+RAFRAICHIR_VU = timedelta(hours=1)
+CONFIRMATION_VALABLE = timedelta(minutes=15)
 ROLES = {"syndic": "Syndic", "suppleant": "Suppléant", "conseil": "Conseil syndical"}
 ADRESSE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -114,6 +128,8 @@ def retirer_acces(racine: Path, adresse: str, copro: str | None = None) -> None:
     codes = _lire(racine, "codes.json")
     if a not in tous and codes.pop(a, None) is not None:
         _ecrire(racine, "codes.json", codes)
+    if a not in tous:
+        fermer_tous(racine, a)
 
 
 def copros_de(racine: Path, adresse: str) -> dict[str, str]:
@@ -167,3 +183,93 @@ def verifier_code(racine: Path, secret: str, adresse: str, code: str,
     e["hache"] = None                      # usage unique
     _ecrire(racine, "codes.json", codes)
     return compte(racine, a)
+
+
+# --------------------------------------------------------------------------- #
+# Appareils connectés
+# --------------------------------------------------------------------------- #
+def _empreinte(ident: str) -> str:
+    return hashlib.sha256(f"appareil:{ident}".encode()).hexdigest()[:32]
+
+
+def libelle_appareil(user_agent: str | None) -> str:
+    """« Firefox sur Mac » : assez pour se reconnaître, sans conserver le navigateur complet."""
+    ua = user_agent or ""
+    navigateur = next((n for cle, n in (("Edg/", "Edge"), ("Firefox/", "Firefox"), ("OPR/", "Opera"),
+                                        ("Chrome/", "Chrome"), ("Safari/", "Safari")) if cle in ua), "Navigateur")
+    systeme = next((s for cle, s in (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"),
+                                     ("Windows", "Windows"), ("Mac OS X", "Mac"), ("Macintosh", "Mac"),
+                                     ("CrOS", "Chromebook"), ("Linux", "Linux")) if cle in ua), None)
+    return f"{navigateur} sur {systeme}" if systeme else navigateur
+
+
+def ouvrir_appareil(racine: Path, adresse: str, user_agent: str | None, maintenant: datetime | None = None) -> str:
+    """Enregistre l'appareil qui vient de saisir un bon code. Renvoie l'identifiant à mettre dans
+    la session (jamais conservé tel quel côté serveur)."""
+    maintenant = maintenant or datetime.now()
+    a = normaliser(adresse)
+    ident = secrets.token_urlsafe(24)
+    tous = _lire(racine, "appareils.json")
+    liste = {k: v for k, v in tous.get(a, {}).items() if datetime.fromisoformat(v["expire"]) > maintenant}
+    liste[_empreinte(ident)] = {"libelle": libelle_appareil(user_agent), "cree": maintenant.isoformat(timespec="seconds"),
+                                "vu": maintenant.isoformat(timespec="seconds"),
+                                "expire": (maintenant + DUREE_APPAREIL).isoformat(timespec="seconds")}
+    tous[a] = liste
+    _ecrire(racine, "appareils.json", tous)
+    return ident
+
+
+def appareil_valide(racine: Path, adresse: str | None, ident: str | None, maintenant: datetime | None = None) -> bool:
+    """L'appareil est-il toujours connecté ? Met à jour « vu » au plus une fois par heure."""
+    if not adresse or not ident:
+        return False
+    maintenant = maintenant or datetime.now()
+    tous = _lire(racine, "appareils.json")
+    e = tous.get(adresse, {}).get(_empreinte(ident))
+    if not e or datetime.fromisoformat(e["expire"]) <= maintenant:
+        return False
+    if maintenant - datetime.fromisoformat(e["vu"]) > RAFRAICHIR_VU:
+        e["vu"] = maintenant.isoformat(timespec="seconds")
+        _ecrire(racine, "appareils.json", tous)
+    return True
+
+
+def appareils(racine: Path, adresse: str, ident_courant: str | None = None,
+              maintenant: datetime | None = None) -> list[dict]:
+    maintenant = maintenant or datetime.now()
+    courant = _empreinte(ident_courant) if ident_courant else None
+    liste = [{"cle": k, **v, "courant": k == courant} for k, v in _lire(racine, "appareils.json").get(adresse, {}).items()
+             if datetime.fromisoformat(v["expire"]) > maintenant]
+    liste.sort(key=lambda x: x["vu"], reverse=True)
+    return sorted(liste, key=lambda x: not x["courant"])
+
+
+def fermer_appareil(racine: Path, adresse: str, cle: str | None = None, ident: str | None = None) -> bool:
+    """Déconnecte un appareil, désigné par sa clé (page « Mes appareils ») ou par l'identifiant de session."""
+    cle = cle or (_empreinte(ident) if ident else None)
+    tous = _lire(racine, "appareils.json")
+    if not cle or cle not in tous.get(adresse, {}):
+        return False
+    del tous[adresse][cle]
+    if not tous[adresse]:
+        del tous[adresse]
+    _ecrire(racine, "appareils.json", tous)
+    return True
+
+
+def fermer_tous(racine: Path, adresse: str) -> int:
+    tous = _lire(racine, "appareils.json")
+    n = len(tous.pop(adresse, {}))
+    if n:
+        _ecrire(racine, "appareils.json", tous)
+    return n
+
+
+def confirmation_recente(code_le: str | None, maintenant: datetime | None = None) -> bool:
+    """Le dernier code saisi date-t-il de moins de 15 minutes ? (actions sensibles)"""
+    if not code_le:
+        return False
+    try:
+        return (maintenant or datetime.now()) - datetime.fromisoformat(code_le) < CONFIRMATION_VALABLE
+    except ValueError:
+        return False

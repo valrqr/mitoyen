@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titre %}Confirmer avec un code{% endblock %}
+{% block contenu %}
+<h1>Confirmer avec un code</h1>
+<p class="chapeau">Cette action donne accès à toutes les données de la copropriété. Pour la confirmer, saisissez le code que Mitoyen vient d'envoyer à {{ adresse }}.</p>
+<form class="formulaire" method="post" action="/app/confirmer">
+  <label>Code à 6 chiffres
+    <input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" required autofocus>
+  </label>
+  {% if erreur %}<p class="erreur" role="alert" style="margin:0">{{ erreur }}</p>{% endif %}
+  <div><button type="submit">Confirmer</button></div>
+  <p class="discret" style="margin:0">Le code reste valable 10 minutes. Une fois confirmé, vous n'aurez pas à le ressaisir pendant un quart d'heure.</p>
+</form>
+{% endblock %}

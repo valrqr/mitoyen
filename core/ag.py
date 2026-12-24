@@ -50,6 +50,7 @@ import vote
 MAJORITES = {"24": "Article 24 (majorité des voix exprimées)",
              "25": "Article 25 (majorité des voix de tous les copropriétaires)",
              "26": "Article 26 (double majorité)",
+             "unanimite": "Unanimité de tous les copropriétaires",
              "info": "Point d'information, sans vote"}
 CHOIX = ("pour", "contre", "abstention")
 MODES_PRESENCE = ("present", "visio", "represente")
@@ -168,7 +169,7 @@ def _valider_resolutions(fiche: dict, resolutions: list[dict]) -> list[dict]:
             raise AGInvalide(f"Résolution {i} : titre obligatoire")
         maj = str(r.get("majorite", "24"))
         if maj not in MAJORITES:
-            raise AGInvalide(f"Résolution {i} : majorité {maj} inconnue (24, 25, 26 ou info)")
+            raise AGInvalide(f"Résolution {i} : majorité {maj} inconnue (24, 25, 26, unanimite ou info)")
         cle = r.get("cle", "generales")
         if cle not in fiche["cles_repartition"]:
             raise AGInvalide(f"Résolution {i} : clé de répartition inconnue {cle}")
@@ -209,20 +210,43 @@ def creer_ag(racine: Path, copro: str, fiche: dict, date_ag: date, heure: str, l
     return ag
 
 
-def ordre_du_jour_type(fiche: dict, plan_adopte: bool = False, obligations: list | None = None) -> list[dict]:
+def ordre_du_jour_type(fiche: dict, plan_adopte: bool = False, obligations: list | None = None,
+                       date_ag: date | None = None) -> list[dict]:
     """Résolutions habituelles d'une AG annuelle, avec les majorités usuelles, et celles qu'imposent les
     obligations de l'immeuble encore à faire (obligations.resolutions).
+    Ordre du jour minimal d'après le guide Anah/Anil/CLCV 2024 (p. 26) : le bureau de séance (décret de 1967,
+    art. 15), et les seuils de consultation du conseil syndical et de mise en concurrence (loi de 1965,
+    art. 21) tant que l'AG ne les a pas fixés. La désignation du syndic n'est proposée que si son mandat
+    s'achève avant la prochaine AG annuelle (date_ag connue).
     À adapter : le règlement de copropriété et la situation de la copro priment."""
     exercice = fiche["budget_previsionnel"]["exercice"]
     ft = fiche["fonds_travaux"]["cotisation_annuelle"]
     odj = [
+        {"titre": "Désignation du président de séance, du ou des scrutateurs et, s'il y a lieu, du secrétaire",
+         "majorite": "24",
+         "texte": "L'assemblée désigne son président de séance et, s'il y a lieu, un ou plusieurs scrutateurs. "
+                  "Le syndic ne peut pas présider la séance ; il en assure le secrétariat, sauf décision contraire "
+                  "de l'assemblée (décret du 17 mars 1967, art. 15, à vérifier sur Légifrance)."},
         {"titre": f"Approbation des comptes de l'exercice {exercice - 1}", "majorite": "24"},
         {"titre": f"Approbation du budget prévisionnel de l'exercice {exercice + 1}", "majorite": "24", "cout": "budget"},
         {"titre": f"Montant de la cotisation annuelle au fonds de travaux ({ft} €)", "majorite": "25",
          "cout": "fonds_travaux"},
-        {"titre": "Désignation du syndic et approbation de son contrat", "majorite": "25"},
-        {"titre": "Désignation des membres du conseil syndical", "majorite": "25"},
     ]
+    fin_mandat = ((fiche.get("gouvernance") or {}).get("syndic") or {}).get("fin_mandat")
+    if isinstance(fin_mandat, str):
+        fin_mandat = date.fromisoformat(fin_mandat)
+    if date_ag is None or fin_mandat is None or fin_mandat <= date_ag + timedelta(days=366):
+        odj.append({"titre": "Désignation du syndic et approbation de son contrat", "majorite": "25"})
+    odj.append({"titre": "Désignation des membres du conseil syndical", "majorite": "25"})
+    seuils = fiche.get("seuils") or {}
+    if seuils.get("consultation_conseil_syndical") is None:
+        odj.append({"titre": "Montant des marchés et contrats à partir duquel la consultation du conseil syndical "
+                             "est obligatoire", "majorite": "25",
+                    "texte": "Montant proposé : .......... € TTC (loi du 10 juillet 1965, art. 21)."})
+    if seuils.get("mise_en_concurrence") is None:
+        odj.append({"titre": "Montant des marchés et contrats à partir duquel une mise en concurrence est obligatoire",
+                    "majorite": "25",
+                    "texte": "Montant proposé : .......... € TTC (loi du 10 juillet 1965, art. 21)."})
     if fiche.get("plan_travaux") and not plan_adopte:
         odj.append({"titre": "Présentation du projet de plan pluriannuel de travaux",
                     "texte": "Le projet est présenté avant son éventuelle adoption.",
@@ -406,7 +430,7 @@ def depouiller(fiche: dict, ag: dict, votes_seance: dict, amendees: list[int] | 
     for r in ag["resolutions"]:
         if r["majorite"] == "info":
             resultats.append({**{k: r[k] for k in ("num", "titre", "majorite", "cle")}, "information": True,
-                              "amendee": False, "decompte": None, "adoptee": None, "opposants": [],
+                              "amendee": False, "decompte": None, "adoptee": None, "opposants": [], "opposants_42": [],
                               "abstentionnistes": [], "defaillants_17_1_A": [], "formulaires_sans_choix": []})
             continue
         voix = vote.electorat(fiche, r["cle"])
@@ -419,10 +443,12 @@ def depouiller(fiche: dict, ag: dict, votes_seance: dict, amendees: list[int] | 
                "abstentionnistes": [{"id": c, "nom": noms[c], "voix": voix[c]} for c, ch in sorted(b.items()) if ch == "abstention"],
                "defaillants_17_1_A": [{"id": c, "nom": noms[c], "voix": voix[c]} for c in sorted(defaillants)],
                "formulaires_sans_choix": [{"id": c, "nom": noms[c], "voix": voix[c]} for c in sorted(sans_choix)]}
+        b_final = b                       # les bulletins du dernier vote tenu (second vote éventuel)
         if r["majorite"] == "25" and not d["adoptee"] and d.get("passerelle_25_1"):
             second = saisie.get("second_vote_24")
             if second is not None:
                 b2, _, _ = bulletins_pour(r, second, voix)
+                b_final = b2
                 d2 = vote.decompter(b2, voix, "24")
                 res["second_vote_24"] = {"decompte": d2, "adoptee": d2["adoptee"],
                                          "note": "Second vote immédiat à la majorité de l'article 24 (art. 25-1). "
@@ -435,6 +461,7 @@ def depouiller(fiche: dict, ag: dict, votes_seance: dict, amendees: list[int] | 
             second = saisie.get("second_vote_25")
             if second is not None:
                 b2, _, _ = bulletins_pour(r, second, voix)
+                b_final = b2
                 d2 = vote.decompter(b2, voix, "25")
                 res["second_vote_25"] = {"decompte": d2, "adoptee": d2["adoptee"],
                                          "note": "Second vote immédiat à la majorité de l'article 25 (art. 26-1). "
@@ -443,6 +470,11 @@ def depouiller(fiche: dict, ag: dict, votes_seance: dict, amendees: list[int] | 
             else:
                 res["note"] = ("La moitié des votants, représentant au moins un tiers des voix, a approuvé : l'AG "
                                "peut procéder immédiatement à un second vote à la majorité de l'article 25 (art. 26-1).")
+        # Opposants au sens de l'article 42 de la loi de 1965 (délai de contestation de deux mois à compter
+        # de la notification) : ceux qui ont voté contre une décision adoptée, mais aussi ceux qui ont
+        # voté pour une résolution rejetée (guide Anah/Anil/CLCV 2024, p. 40). Le dernier vote tenu fait foi.
+        sens = "contre" if res["adoptee"] else "pour"
+        res["opposants_42"] = [{"id": c, "nom": noms[c], "voix": voix[c]} for c, ch in sorted(b_final.items()) if ch == sens]
         if r.get("dossier"):
             if res["adoptee"] and r["dossier"] not in retenu_par_dossier:
                 retenu_par_dossier[r["dossier"]] = r["num"]
@@ -454,7 +486,7 @@ def depouiller(fiche: dict, ag: dict, votes_seance: dict, amendees: list[int] | 
 
     a_notifier = {}
     for res in resultats:
-        for p in res["opposants"] + res["defaillants_17_1_A"]:
+        for p in res["opposants_42"] + res["defaillants_17_1_A"]:
             a_notifier[p["id"]] = p["nom"]
     for l in feuille_presence(fiche, ag)["lignes"]:
         if l["mode"] == "absent":
@@ -678,6 +710,8 @@ def generer_pv(fiche: dict, ag: dict, dep: dict, chemin: Path) -> Path:
                  f"· sur {dc['total_voix']} voix"
                  + f"<br/>Ont voté contre : {liste(r['opposants'])}"
                  + f"<br/>Se sont abstenus : {liste(r['abstentionnistes'])}"
+                 + (f"<br/>Ont voté pour cette résolution rejetée (opposants à la décision, à qui notifier le "
+                    f"procès-verbal) : {liste(r['opposants_42'])}" if not r["adoptee"] and r["opposants_42"] else "")
                  + (f"<br/>Assimilés à des défaillants (vote « pour » par correspondance sur une résolution amendée) : "
                     f"{liste(r['defaillants_17_1_A'])}" if r["defaillants_17_1_A"] else "")
                  + (f"<br/><font color='#C2410C'>Formulaires sans choix pour cette résolution, non comptés : "
@@ -698,8 +732,8 @@ def generer_pv(fiche: dict, ag: dict, dep: dict, chemin: Path) -> Path:
           Paragraph("Signatures — Le président : .................... Le secrétaire : .................... "
                     "Le(s) scrutateur(s) : ....................", S["txt"]),
           Spacer(1, 6 * mm),
-          Paragraph("<b>Après la séance</b> : notifier le procès-verbal dans le mois aux copropriétaires opposants, "
-                    "défaillants et absents (" + ", ".join(_e(p["nom"]) for p in dep["a_notifier"]) + "). La "
+          Paragraph("<b>Après la séance</b> : notifier le procès-verbal dans le mois aux copropriétaires opposants "
+                    "(contre une décision adoptée, ou pour une résolution rejetée), défaillants et absents (" + ", ".join(_e(p["nom"]) for p in dep["a_notifier"]) + "). La "
                     "notification reproduit l'article 42, alinéa 2, de la loi du 10 juillet 1965 : ils disposent de "
                     "deux mois pour contester les décisions.", S["txt"]),
           Spacer(1, 4 * mm), Paragraph(AVERTISSEMENT, S["petit"])]

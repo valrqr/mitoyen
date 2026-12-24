@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titre %}Mes appareils{% endblock %}
+{% block contenu %}
+<h1>Mes appareils</h1>
+<p class="chapeau">Les appareils où vous êtes connecté avec un code reçu par e-mail. Chacun reste connecté 30 jours, sauf si vous le déconnectez ici.</p>
+
+<table class="table">
+  <thead><tr><th>Appareil</th><th>Connecté le</th><th>Dernière visite</th><th>Fin de la connexion</th><th></th></tr></thead>
+  <tbody>
+  {% for a in appareils %}
+  <tr>
+    <td>{{ a.libelle }}{% if a.courant %} <span class="discret">(cet appareil)</span>{% endif %}</td>
+    <td>{{ a.cree[:10]|date_fr }}</td>
+    <td>{{ a.vu[:10]|date_fr }}</td>
+    <td>{{ a.expire[:10]|date_fr }}</td>
+    <td><form method="post" action="/app/appareils/{{ a.cle }}/fermer"><button type="submit" class="lien">Déconnecter</button></form></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Un appareil perdu ou prêté ?</h2>
+<p>Déconnectez tous les appareils d'un coup, y compris celui-ci. Il faudra ensuite un nouveau code pour vous reconnecter : personne ne peut le recevoir sans accès à votre boîte mail.</p>
+<form method="post" action="/app/appareils/tous"><button type="submit" class="secondaire">Déconnecter partout</button></form>
+{% endblock %}

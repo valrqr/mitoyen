@@ -44,10 +44,10 @@ def test_parts_somme_juste_et_non_concernes():
 def test_resolutions_chiffrees(tmp_path):
     a = _ag(tmp_path, autres=[{"titre": "Remplacement de la porte du hall", "montant": "4 800 €", "echeances": 2}])
     r = {x["num"]: x for x in a["resolutions"]}
-    assert r[2]["cout"] == "budget" and r[3]["cout"] == "fonds_travaux"
+    assert r[3]["cout"] == "budget" and r[4]["cout"] == "fonds_travaux"       # après le bureau de séance
     porte = a["resolutions"][-1]
     assert porte["montant"] == "4800.00" and porte["echeances"] == 2
-    assert Q.cout(MIMOSAS, r[1]) is None and Q.cout(MIMOSAS, r[4]) is None      # comptes, syndic : pas de montant
+    assert Q.cout(MIMOSAS, r[2]) is None and Q.cout(MIMOSAS, r[5]) is None      # comptes, syndic : pas de montant
     # La somme des parts de tous les copropriétaires retombe sur le total
     for res in a["resolutions"]:
         lignes = [Q.resolution(MIMOSAS, a, res, c["id"]) for c in MIMOSAS["coproprietaires"]]
@@ -64,7 +64,7 @@ def test_echeances_et_textes(tmp_path):
     assert [d for d, _ in porte["echeances"]] == [date(2027, 7, 1), date(2027, 10, 1)]   # après l'AG du 20/05
     chiffre, suite = Q.resume(porte, euros)
     assert chiffre == euros(porte["part"]) and suite.startswith("en 2 appels de")
-    budget = Q.resolution(MIMOSAS, a, a["resolutions"][1], "CP01")
+    budget = Q.resolution(MIMOSAS, a, a["resolutions"][2], "CP01")
     exercice = MIMOSAS["budget_previsionnel"]["exercice"]
     assert budget["echeances"][0][0] == date(exercice + 1, 1, 1)                 # budget de l'exercice suivant
     assert "par an" in Q.resume(budget, euros)[1] and f"exercice {exercice}" in Q.resume(budget, euros)[1]

@@ -12,6 +12,9 @@ Règles de majorité de la loi du 10 juillet 1965 :
     - art. 25-1: si l'art. 25 échoue mais que la résolution recueille au moins 1/3 des voix de tous,
                  l'AG peut procéder immédiatement à un second vote à la majorité de l'art. 24
     - art. 26  : majorité des copropriétaires (en nombre) représentant au moins 2/3 des voix
+    - unanimité: tous les copropriétaires du syndicat votent pour, absents compris (ex. modifier la
+                 répartition des charges, art. 11 ; aliéner une partie commune nécessaire à la destination
+                 de l'immeuble, art. 26 al. 2 — à vérifier sur Légifrance)
     - art. 22  : un copropriétaire qui détient plus de la moitié des voix voit ses voix réduites
                  à la somme des voix des autres
     - charges spéciales : seuls les copropriétaires concernés votent, avec les tantièmes de cette clé
@@ -28,7 +31,7 @@ from datetime import datetime, timedelta
 from fractions import Fraction
 
 CHOIX_RESOLUTION = ("pour", "contre", "abstention")
-MAJORITES = ("24", "25", "26")
+MAJORITES = ("24", "25", "26", "unanimite")
 
 
 # --------------------------------------------------------------------------- #
@@ -83,6 +86,12 @@ def decompter(bulletins: dict[str, str], voix: dict[str, int], majorite: str = "
             res["passerelle_25_1"] = True
             res["regle"] += (" — non atteinte, mais au moins 1/3 des voix : un second vote immédiat "
                              "à la majorité de l'article 24 est possible (art. 25-1)")
+    elif majorite == "unanimite":
+        res["adoptee"] = nb_pour == nb_membres and pour == total
+        manquants = nb_membres - nb_pour
+        res["regle"] = (f"{nb_pour} copropriétaires pour sur {nb_membres} : l'unanimité de tous les "
+                        f"copropriétaires est requise, absents compris"
+                        + ("" if res["adoptee"] else f" — {manquants} voix manquante{'s' if manquants > 1 else ''}"))
     else:  # 26
         res["adoptee"] = nb_pour * 2 > nb_membres and pour * 3 >= total * 2
         res["regle"] = (f"{nb_pour} copropriétaires pour sur {nb_membres} (majorité requise) "
