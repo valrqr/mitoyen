@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demander un document au syndic : la lettre et la relance — Mitoyen</title>
+<meta name="description" content="Gratuit et sans compte : la lettre qui demande au syndic des documents de la copropriété, pour le conseil syndical (article 21 de la loi de 1965) ou un copropriétaire, puis la relance au bout d’un mois avec le calcul des pénalités de retard.">
+<link rel="canonical" href="https://mitoyen.app/documents/">
+<meta property="og:title" content="Demander un document au syndic">
+<meta property="og:description" content="La lettre, puis la relance avec le calcul des pénalités : gratuit et sans compte.">
+<meta property="og:url" content="https://mitoyen.app/documents/">
+<meta property="og:image" content="https://mitoyen.app/partage.png">
+<meta property="og:locale" content="fr_FR">
+<link rel="icon" href="/cs/icone-cs.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/bascule/bascule.css">
+<style>
+  #form-documents fieldset .coche { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 0; font-weight: 400; }
+  #form-documents fieldset .coche input { margin-top: 4px; flex: none; }
+  #form-documents .precision { display: block; margin: 6px 0 0 28px; }
+  #form-documents .precision[hidden], #form-documents [hidden] { display: none; }
+  .choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+  .choix label { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--filet); border-radius: 10px; font-weight: 400; cursor: pointer; }
+  .choix label:has(input:checked) { border: 2px solid var(--encre); padding: 13px 15px; }
+  .choix strong { display: block; color: var(--encre); }
+  .liste-docs { margin: 6px 0 12px 22px; }
+  .liste-docs li { margin: 3px 0; }
+  #suivi { margin: 16px 0; }
+  @media (max-width: 640px) { .choix { grid-template-columns: 1fr; } }
+  @media print { #document.document { border: 0; box-shadow: none; border-radius: 0; } #document .page { min-height: 296mm; } #suivi { display: none; } }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="cadre">
+    <a class="logo" href="/cs/" aria-label="CS Mitoyen, accueil"><img src="/cs/icone-cs.svg" alt="" width="36" height="34">CS Mitoyen</a>
+    <nav class="liens" aria-label="Navigation principale">
+      <a href="/comparateur/">Comparateur de contrats</a>
+      <a class="btn plein" href="/cs/#pilote">Devenir pilote</a>
+    </nav>
+  </div>
+</header>
+
+<main class="cadre article bascule">
+  <p class="petit"><a href="/cs/">CS Mitoyen</a> · Outil gratuit</p>
+  <h1>Demander un document au syndic</h1>
+  <p class="chapeau">Relevés bancaires, factures, contrats, procès-verbaux : cochez ce qu’il vous faut, Mitoyen prépare la lettre. Un mois plus tard, sans réponse, il prépare la relance et calcule le retard.</p>
+  <p class="confidentiel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg>Rien n’est envoyé ni enregistré : votre courrier est préparé dans votre navigateur.</p>
+
+  <section class="calendrier" aria-labelledby="droits">
+    <h2 id="droits">Qui peut demander quoi</h2>
+    <p><strong>Le conseil syndical</strong> peut prendre connaissance et copie de toute pièce, correspondance ou registre se rapportant à la gestion du syndic et à l’administration de la copropriété (article 21 de la loi du 10 juillet 1965). Sans transmission dans le délai d’un mois, des pénalités d’au moins 15 € par jour de retard sont imputées sur la rémunération du syndic, et déduites lors de l’arrêté des comptes en AG.</p>
+    <p><strong>Un copropriétaire seul</strong> a droit aux documents de l’espace en ligne sécurisé que doit proposer un syndic professionnel (décret du 23 mai 2019) : règlement, procès-verbaux, contrats, son compte… et la fiche synthétique, elle aussi assortie de pénalités. Pour le reste, passez par le conseil syndical.</p>
+  </section>
+
+  <form class="carte" id="form-documents" novalidate>
+    <fieldset><legend>Votre courrier</legend>
+      <div class="choix">
+        <label><input type="radio" name="nature" value="demande" checked><span><strong>Première demande</strong>Je demande les documents.</span></label>
+        <label><input type="radio" name="nature" value="relance"><span><strong>Relance</strong>J’ai déjà demandé, sans réponse.</span></label>
+      </div>
+      <div class="deux" id="dates-relance" hidden>
+        <label>Reçue par le syndic le <span class="discret">date de l’avis de réception</span> <input type="date" name="reception"></label>
+        <label>À défaut, envoyée le <input type="date" name="envoi"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Vous</legend>
+      <div class="deux">
+        <label>En qualité de <select name="qualite">
+          <option value="president">Président du conseil syndical</option>
+          <option value="membre">Membre du conseil syndical</option>
+          <option value="coproprietaire">Copropriétaire</option></select></label>
+        <label id="champ-reunion">Décision du conseil syndical du <span class="discret">facultatif</span> <input type="date" name="reunion"></label>
+        <label id="champ-lots" hidden>Numéros de lots <span class="discret">facultatif</span> <input type="text" name="lots" maxlength="60"></label>
+        <label>Nom <input type="text" name="nom" required maxlength="120" autocomplete="name"></label>
+        <label>Ville <span class="discret">pour « Fait à »</span> <input type="text" name="lieu" maxlength="80" autocomplete="address-level2"></label>
+        <label class="pleine">Adresse <textarea name="adresse" rows="2" required maxlength="300" autocomplete="street-address"></textarea></label>
+      </div>
+    </fieldset>
+    <fieldset id="docs-conseil"><legend>Les documents demandés par le conseil syndical</legend>
+        <label class="coche"><input type="checkbox" name="doc" value="releves"> Les relevés du compte bancaire séparé du syndicat</label>
+        <label class="precision" hidden><span class="discret">période, facultatif</span> <input type="text" name="precision_releves" maxlength="160"></label>
+        <label class="coche"><input type="checkbox" name="doc" value="balance"> La balance générale des comptes et le relevé des charges et produits de l’exercice</label>
+        <label class="precision" hidden><span class="discret">exercice, facultatif</span> <input type="text" name="precision_balance" maxlength="160"></label>
+        <label class="coche"><input type="checkbox" name="doc" value="grand_livre"> Le grand livre des comptes</label>
+        <label class="precision" hidden><span class="discret">exercice, facultatif</span> <input type="text" name="precision_grand_livre" maxlength="160"></label>
+        <label class="coche"><input type="checkbox" name="doc" value="factures"> Les factures et pièces justificatives des dépenses</label>
+        <label class="precision" hidden><span class="discret">période ou poste, facultatif</span> <input type="text" name="precision_factures" maxlength="160"></label>
+        <label class="coche"><input type="checkbox" name="doc" value="impayes"> L’état des impayés et des procédures de recouvrement en cours</label>
+        <label class="coche"><input type="checkbox" name="doc" value="contrats"> Les contrats et marchés en cours, avec leurs avenants</label>
+        <label class="coche"><input type="checkbox" name="doc" value="devis"> Les devis reçus pour …</label>
+        <label class="precision" hidden><span class="discret">objet</span> <input type="text" name="precision_devis" maxlength="160"></label>
+        <label class="coche"><input type="checkbox" name="doc" value="assurances"> La carte professionnelle du syndic et ses attestations d’assurance de responsabilité civile et de garantie financière</label>
+        <label class="coche"><input type="checkbox" name="doc" value="liste"> La liste à jour des copropriétaires</label>
+        <label class="coche"><input type="checkbox" name="doc" value="procedures"> Les assignations en justice en cours et les décisions encore susceptibles de recours</label>
+        <label class="coche"><input type="checkbox" name="doc" value="correspondance"> La correspondance échangée avec …</label>
+        <label class="precision" hidden><span class="discret">entreprise ou personne</span> <input type="text" name="precision_correspondance" maxlength="160"></label>
+    </fieldset>
+    <fieldset id="docs-coproprietaire" hidden><legend>Les documents demandés</legend>
+        <label class="coche"><input type="checkbox" name="doc" value="fiche"> La fiche synthétique de la copropriété</label>
+        <label class="coche"><input type="checkbox" name="doc" value="acces"> Mes identifiants d’accès à l’espace en ligne sécurisé de la copropriété</label>
+        <label class="coche"><input type="checkbox" name="doc" value="reglement"> Le règlement de copropriété, l’état descriptif de division et leurs modifications publiées</label>
+        <label class="coche"><input type="checkbox" name="doc" value="pv"> Les procès-verbaux des trois dernières assemblées générales et les devis approuvés</label>
+        <label class="coche"><input type="checkbox" name="doc" value="carnet"> Le carnet d’entretien de l’immeuble</label>
+        <label class="coche"><input type="checkbox" name="doc" value="diagnostics"> Les diagnostics techniques des parties communes en cours de validité</label>
+        <label class="coche"><input type="checkbox" name="doc" value="assurance_immeuble"> Le contrat d’assurance de l’immeuble en cours</label>
+        <label class="coche"><input type="checkbox" name="doc" value="contrats_copro"> Les contrats et marchés en cours signés par le syndic, dont les contrats d’entretien</label>
+        <label class="coche"><input type="checkbox" name="doc" value="contrat_syndic"> Le contrat de syndic en cours</label>
+        <label class="coche"><input type="checkbox" name="doc" value="compte"> Mon compte individuel arrêté après la dernière approbation des comptes</label>
+        <label class="coche"><input type="checkbox" name="doc" value="appels"> Mes appels de fonds des trois dernières années</label>
+        <label class="coche"><input type="checkbox" name="doc" value="fonds_travaux"> La part du fonds de travaux rattachée à mon lot</label>
+    </fieldset>
+    <fieldset><legend>Autre document</legend>
+      <label class="pleine"><span class="discret">un par ligne, facultatif</span> <textarea name="autre" rows="2" maxlength="400" placeholder="Le rapport de l’expert sur le dégât des eaux du 3e étage"></textarea></label>
+    </fieldset>
+    <fieldset><legend>Le syndic et la copropriété</legend>
+      <div class="deux">
+        <label>Nom du syndic <input type="text" name="syndic_nom" required maxlength="120"></label>
+        <label>Adresse du syndic <textarea name="syndic_adresse" rows="2" required maxlength="300"></textarea></label>
+        <label>Nom de la résidence <input type="text" name="residence_nom" required maxlength="120"></label>
+        <label>Adresse de la résidence <input type="text" name="residence_adresse" required maxlength="300"></label>
+      </div>
+    </fieldset>
+    <label class="coche"><input type="checkbox" name="grand"> Version en grands caractères, pour les malvoyants</label>
+    <p class="erreur" role="alert" hidden></p>
+    <div><button class="btn plein" type="submit">Préparer le courrier</button></div>
+  </form>
+  <div class="note"><strong>Avant d’envoyer :</strong> signez la lettre et envoyez-la en recommandé avec avis de réception, ou en recommandé électronique. C’est la date de réception qui fait partir le délai d’un mois : gardez l’avis de réception. Pas d’imprimante ? Le courrier préparé pourra être envoyé en recommandé en ligne, sur le site de La Poste.</div>
+
+  <section id="apercu" class="apercu" hidden aria-labelledby="apercu-titre">
+    <h2 id="apercu-titre">Votre courrier</h2>
+    <p>Vérifiez-le, puis imprimez-le ou enregistrez-le en PDF (choisissez « Enregistrer au format PDF » comme imprimante).</p>
+    <div class="boutons-apercu">
+      <button class="btn plein" type="button" id="imprimer">Imprimer ou enregistrer en PDF</button>
+      <button class="btn vide" type="button" id="modifier">Modifier</button>
+      <a class="btn vide la-poste-btn" href="https://www.laposte.fr/lettre-recommandee" rel="noopener" target="_blank">Envoyer en recommandé en ligne (La Poste)</a>
+    </div>
+    <div id="suivi" class="note" hidden></div>
+    <div id="document" class="document"></div>
+  </section>
+
+  <h2>Et ensuite ?</h2>
+  <ol class="liste-texte">
+    <li>Le syndic a un mois à compter de la réception pour transmettre les documents. Une réponse par e-mail ou un accès à l’espace en ligne suffit.</li>
+    <li>Sans réponse, revenez ici : choisissez « Relance » et indiquez la date de l’avis de réception. Le courrier rappelle le retard et, pour le conseil syndical, les pénalités dues à ce jour.</li>
+    <li>Les pénalités se déduisent de la rémunération du syndic à l’arrêté des comptes : notez-les dans le <a href="/guides/rapport-conseil-syndical/">rapport annuel du conseil syndical</a> et demandez leur déduction en AG.</li>
+  </ol>
+  <p class="petit">Document d’information, pas un conseil juridique : le montant de 15 € par jour est le minimum fixé par décret, le contrat de syndic peut prévoir plus ; la pénalité s’entend par demande restée sans réponse, et non par document. Pour un cas particulier, l’ADIL de votre département répond gratuitement.</p>
+  <div class="boutons" style="margin-top:28px">
+    <a class="btn plein" href="/cs/">Suivre toutes les demandes avec CS Mitoyen</a>
+  </div>
+</main>
+
+<footer>
+  <div class="cadre">
+    <p class="pied-marque"><img src="/cs/icone-cs.svg" alt="" width="44" height="42"></p>
+    <p class="fort">CS Mitoyen, l’outil du conseil syndical. Une offre <a href="/">Mitoyen</a>, l’outil libre des syndics bénévoles.</p>
+    <p class="petit"><a href="/mentions-legales/">Mentions légales et confidentialité</a></p>
+    <p class="petit">© 2026 Mitoyen.</p>
+  </div>
+</footer>
+<script src="/documents/documents.js"></script>
+</body>
+</html>
