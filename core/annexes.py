@@ -133,7 +133,7 @@ def realise(fiche: dict, E: list[dict], du: str, au: str, cle_par_compte: dict[s
          "x_charges_op": defaultdict(Decimal), "x_provisions_op": defaultdict(Decimal),
          "x_produits_op": defaultdict(Decimal)}
     for e in E:
-        if not (du <= e["date"] <= au) or e["source"] == "ouverture":
+        if not (du <= e["date"] <= au) or e["source"] in ("ouverture", "cloture"):
             continue
         cp = None
         for l in e["lignes"]:
@@ -424,9 +424,15 @@ def annexes(fiche: dict, E: list[dict], st: dict, exercice: int, operations: lis
     cols = [r_n1, budget[N], r_n, budget[N + 1], budget[N + 2]]
 
     # État financier : à la clôture de N, et à celle de N-1 si Mitoyen la connaît
+    clos = st.get("clotures") or []
+
     def _etat(fin: str):
         Ef = [e for e in E if e["date"] <= fin]
-        courant = realise(fiche, Ef, reprise or "", fin, cpc)
+        # Les exercices clos sont déjà répartis par leur écriture de clôture : la répartition
+        # à faire ici ne porte que sur ce qui suit la dernière clôture
+        apres = max((c["au"] for c in clos if c["au"] <= fin), default=None)
+        debut_courant = max(reprise or "", (date.fromisoformat(apres) + timedelta(days=1)).isoformat()) if apres else (reprise or "")
+        courant = realise(fiche, Ef, debut_courant, fin, cpc)
         xr = realise(fiche, Ef, reprise or "", fin, cpc)
         x_net = sum(xr["x_produits"].values(), ZERO) - sum(xr["x_charges"].values(), ZERO)
         return etat_financier(fiche, Ef, fin, ouv, x_net, courant)
@@ -439,7 +445,7 @@ def annexes(fiche: dict, E: list[dict], st: dict, exercice: int, operations: lis
     a5 = annexe_5(fiche, ops_votees, E, au)
     copros = {c["id"]: c.get("nom", c["id"]) for c in fiche.get("coproprietaires", [])}
 
-    ctrl = controles([e for e in E if e["date"] <= au], [o for o in operations if o["date"] <= au], ouv)
+    ctrl = controles([e for e in E if e["date"] <= au], [o for o in operations if o["date"] <= au], ouv, clos)
     ctrl.append({"controle": "Exercice clos", "ok": au < jour,
                  "detail": f"clôture le {date.fromisoformat(au):%d/%m/%Y}"})
     ctrl.append({"controle": "Exercice entièrement tenu dans Mitoyen", "ok": bool(reprise) and reprise <= du,
@@ -462,6 +468,7 @@ def annexes(fiche: dict, E: list[dict], st: dict, exercice: int, operations: lis
                      f"{approuve.get('ag_approbation', '…')}.")
     return {
         "exercice": N, "du": du, "au": au, "controles": ctrl, "pret": all(c["ok"] for c in ctrl),
+        "cloture": next((c for c in clos if c["exercice"] == N), None),
         "notes": notes, "avertissement": AVERTISSEMENT,
         "annexes": [
             {"numero": 1, "titre": f"État financier après répartition au {date.fromisoformat(au):%d/%m/%Y}",
@@ -498,7 +505,8 @@ def calculer(fiche: dict, racine_appels: Path, racine_data: Path, copro: str, ex
     rap = I.rapprocher(fiche, ops, dues, I.charger_affectations(racine_data, copro))
     E = compta.journal(fiche, {"ouverture": st["ouverture"], "dues": dues,
                                "ajustements": I.charger_ajustements(racine_data, copro), "operations": ops,
-                               "rapprochement": rap, "factures": st["factures"], "depenses": st["depenses"]})
+                               "rapprochement": rap, "factures": st["factures"], "depenses": st["depenses"],
+                               "clotures": st["clotures"]})
     return annexes(fiche, E, st, exercice, ops, budgets(fiche, racine_data, copro), aujourd_hui)
 
 

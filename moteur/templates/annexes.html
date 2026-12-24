@@ -27,8 +27,37 @@
     <div class="chiffre neutre"><span>Le document</span><b>5 annexes</b>
       <small>{{ "Prêt à joindre à la convocation" if r.pret else "Porte la mention PROJET tant qu'un point reste à régler" }}</small></div>
     <p><a class="bouton" href="/app/{{ copro }}/comptes/annexes.pdf?exercice={{ N }}" target="_blank">Ouvrir le PDF</a></p>
+    <p><a href="/app/{{ copro }}/comptes/export.zip?exercice={{ N }}">{{ icone("download") }}Exporter l'exercice (journal, balance, grand livre)</a></p>
   </aside>
 </div>
+
+<section id="cloture">
+  <h2>Clôture de l'exercice {{ N }}</h2>
+  {% if r.cloture %}
+  <p><strong>Exercice clos</strong> : comptes approuvés en AG le {{ r.cloture.approuve_le|date_fr }}, clôture enregistrée le
+    {{ r.cloture.cloture_le|date_fr }}. Les charges de l'exercice sont réparties entre les copropriétaires (écriture CL{{ N }}),
+    et aucune pièce datée de l'exercice ne peut plus y entrer.</p>
+  <details class="formulaire">
+    <summary>Rouvrir l'exercice pour corriger une erreur</summary>
+    <form method="post" action="/app/{{ copro }}/comptes/cloture/rouvrir" class="declaration">
+      <input type="hidden" name="exercice" value="{{ N }}">
+      <label>Pourquoi <span class="discret">la raison est conservée</span><input type="text" name="motif" required maxlength="300" placeholder="Facture de décembre saisie en double"></label>
+      <button type="submit" class="secondaire">Rouvrir l'exercice {{ N }}</button>
+    </form>
+  </details>
+  {% elif r.pret %}
+  <p>Une fois les comptes approuvés par l'assemblée générale, clôturez l'exercice : Mitoyen répartit les charges réelles entre
+    les copropriétaires (chacun supporte sa part, ses provisions viennent en déduction), solde les comptes de charges et de
+    produits, et ferme l'exercice aux nouvelles pièces.</p>
+  <form method="post" action="/app/{{ copro }}/comptes/cloture" class="declaration">
+    <input type="hidden" name="exercice" value="{{ N }}">
+    <label>Comptes approuvés en AG le <input type="date" name="approuve_le" required min="{{ r.au }}" max="{{ jour.isoformat() }}"></label>
+    <button type="submit">Clôturer l'exercice {{ N }}</button>
+  </form>
+  {% else %}
+  <p class="discret">La clôture se fait après l'approbation des comptes en AG, une fois tous les contrôles ci-dessus vérifiés.</p>
+  {% endif %}
+</section>
 
 {% for a in r.annexes %}
 <section class="annexe" id="annexe-{{ a.numero }}">

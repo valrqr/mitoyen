@@ -159,7 +159,8 @@ def charger(racine: Path, copro: str) -> dict:
     d = dossier(racine, copro)
     return {"ouverture": _lire(d / "ouverture.json", None), "factures": _lire(d / "factures.json", []),
             "depenses": _lire(d / "depenses.json", {}), "budgets": _lire(d / "budgets.json", {}),
-            "operations_votees": _lire(d / "operations_votees.json", [])}
+            "operations_votees": _lire(d / "operations_votees.json", []),
+            "clotures": _lire(d / "clotures.json", [])}
 
 
 def definir_ouverture(racine: Path, copro: str, jour: date, banque: str, soldes_coproprietaires: dict,
@@ -167,6 +168,9 @@ def definir_ouverture(racine: Path, copro: str, jour: date, banque: str, soldes_
     """Soldes au premier jour de la tenue des comptes dans Mitoyen (repris du dernier
     exercice approuvé ou de l'état transmis par l'ancien syndic). Un solde copropriétaire
     positif = il doit ; négatif = il a payé d'avance."""
+    if charger(racine, copro)["clotures"]:
+        raise ComptaInvalide("Un exercice est déjà clos : les soldes d'ouverture ne se modifient plus. "
+                             "Rouvrez d'abord les exercices clos, du plus récent au plus ancien.")
     o = {"date": jour.isoformat(), "banque": str(_d(banque)), "fonds_travaux": str(_d(fonds_travaux)),
          "coproprietaires": {k: str(_d(v)) for k, v in soldes_coproprietaires.items() if _d(v) != 0},
          "fournisseurs": {k: str(_d(v)) for k, v in (fournisseurs or {}).items() if _d(v) != 0}}
@@ -185,6 +189,7 @@ def ajouter_facture(racine: Path, copro: str, fournisseur: str, jour: date, mont
     m = _d(montant)
     if m <= 0:
         raise ComptaInvalide("Le montant d'une facture est positif (un avoir se saisit à part)")
+    verifier_ouvert(racine, copro, jour)
     fac = charger(racine, copro)["factures"]
     f = {"id": f"F{len(fac) + 1:04d}", "fournisseur": fournisseur.strip()[:60], "date": jour.isoformat(),
          "montant": str(m), "compte": str(compte), "libelle": libelle.strip()[:120], "poste": poste, "cle": cle,
@@ -376,7 +381,9 @@ def journal(fiche: dict, sources: dict) -> list[dict]:
         # non expliquée : compte d'attente, pour que la banque tombe juste
         lignes = [("512", m, ZERO), ("471", ZERO, m)] if m > 0 else [("471", -m, ZERO), ("512", ZERO, -m)]
         E.append(_ecriture(op["date"], op["libelle"], piece, lignes, "attente"))
-    return sorted(E, key=lambda e: (e["date"], {"ouverture": 0}.get(e["source"], 1), e["piece"]))
+    for c in sorted(sources.get("clotures") or [], key=lambda x: x["exercice"]):
+        E.append(ecriture_cloture(fiche, E, c))
+    return sorted(E, key=lambda e: (e["date"], {"ouverture": 0, "cloture": 2}.get(e["source"], 1), e["piece"]))
 
 
 # --------------------------------------------------------------------------- #
@@ -405,7 +412,8 @@ def grand_livre(E: list[dict], compte: str) -> list[dict]:
     return res
 
 
-def controles(E: list[dict], operations: list[dict], ouverture: dict | None) -> list[dict]:
+def controles(E: list[dict], operations: list[dict], ouverture: dict | None,
+              clotures: list[dict] | None = None) -> list[dict]:
     """Ce qui doit être vrai avant d'arrêter les comptes. Chaque écart est montré, jamais compensé."""
     b = balance(E)
     res = []
@@ -425,6 +433,14 @@ def controles(E: list[dict], operations: list[dict], ouverture: dict | None) -> 
     if ouverture is None:
         res.append({"controle": "Soldes d'ouverture saisis", "ok": False,
                     "detail": "Reprendre la banque, les comptes des copropriétaires et le fonds de travaux"})
+    for c in clotures or []:
+        if not any(e["piece"] == f"CL{c['exercice']}" for e in E):
+            continue                  # journal arrêté avant la clôture : rien à comparer
+        ok = empreinte(E, c["au"]) == c["empreinte"]
+        res.append({"controle": f"Exercice {c['exercice']} clos : comptes inchangés depuis la clôture", "ok": ok,
+                    "detail": f"clos le {date.fromisoformat(c['cloture_le']):%d/%m/%Y}" if ok else
+                    "une saisie datée de cet exercice a changé depuis la clôture : la retrouver et l'annuler, "
+                    "ou rouvrir l'exercice"})
     return res
 
 
@@ -437,8 +453,152 @@ def etat(fiche: dict, racine_appels: Path, racine_data: Path, copro: str, au: da
     dues = I.echeances(racine_appels, racine_data, copro)
     rap = I.rapprocher(fiche, ops, dues, I.charger_affectations(racine_data, copro))
     E = journal(fiche, {"ouverture": st["ouverture"], "dues": dues, "ajustements": I.charger_ajustements(racine_data, copro),
-                        "operations": ops, "rapprochement": rap, "factures": st["factures"], "depenses": st["depenses"]})
+                        "operations": ops, "rapprochement": rap, "factures": st["factures"], "depenses": st["depenses"],
+                        "clotures": st["clotures"]})
     jour = (au or date.today()).isoformat()
     E = [e for e in E if e["date"] <= jour]
     return {"au": jour, "journal": E, "balance": balance(E),
-            "controles": controles(E, [o for o in ops if o["date"] <= jour], st["ouverture"])}
+            "controles": controles(E, [o for o in ops if o["date"] <= jour], st["ouverture"], st["clotures"])}
+
+
+# --------------------------------------------------------------------------- #
+# Étape 4 : clôture de l'exercice
+# --------------------------------------------------------------------------- #
+# Une fois les comptes approuvés en AG, les charges et produits courants de l'exercice sont
+# répartis entre les copropriétaires : chacun supporte sa part des charges réelles, ses
+# provisions appelées viennent en déduction, et l'écart (régularisation) reste sur son compte
+# 4501. L'écriture de répartition, datée du dernier jour de l'exercice, solde les comptes de
+# charges (6) et de produits (7) courants ; les comptes de bilan (1 à 5) continuent sur
+# l'exercice suivant. Les travaux de l'article 14-2 et les opérations exceptionnelles
+# suivent leur propre clôture (cloturer_operation). L'empreinte des comptes à la clôture
+# signale toute saisie qui modifierait ensuite un exercice clos.
+def ecriture_cloture(fiche: dict, E: list[dict], c: dict) -> dict:
+    """L'écriture de répartition d'un exercice clos, calculée sur le journal (hors clôtures)."""
+    import annexes
+    du, au = c["du"], c["au"]
+    defaut = annexes._cle_defaut(fiche)
+    cpc = c.get("cle_par_compte") or {}
+    comptes: dict[str, Decimal] = defaultdict(Decimal)
+    for e in E:
+        if not (du <= e["date"] <= au) or e["source"] in ("ouverture", "cloture"):
+            continue
+        for l in e["lignes"]:
+            if l["compte"][0] in "67" and not annexes.exceptionnelle(l):
+                comptes[l["compte"]] += l["debit"] - l["credit"]
+    r = annexes.realise(fiche, E, du, au, cpc)
+    lignes: list[tuple] = []
+    for compte, net in sorted(comptes.items()):
+        if net > 0:
+            lignes.append((compte, ZERO, net))
+        elif net < 0:
+            lignes.append((compte, -net, ZERO))
+    par_copro: dict[str, Decimal] = defaultdict(Decimal)
+    for cle in fiche["cles_repartition"]:
+        net = r["charges_cle"].get(cle, ZERO) - r["produits_cle"].get(cle, ZERO)
+        for cp, m in annexes._parts_proprietaires(fiche, cle, net).items():
+            par_copro[cp] += m
+    for (cp, _cle), m in r["provisions_copro"].items():
+        par_copro[cp] -= m
+    for cp, m in sorted(par_copro.items()):
+        t = tiers("4501", cp)
+        if m > 0:
+            lignes.append((t, m, ZERO))
+        elif m < 0:
+            lignes.append((t, ZERO, -m))
+    return _ecriture(au, f"Répartition des charges de l'exercice {c['exercice']} (comptes approuvés le "
+                         f"{date.fromisoformat(c['approuve_le']):%d/%m/%Y})", f"CL{c['exercice']}", lignes, "cloture")
+
+
+def empreinte(E: list[dict], au: str) -> str:
+    """Les soldes de tous les comptes au dernier jour d'un exercice, hors écritures de clôture."""
+    import hashlib
+    b = balance([e for e in E if e["date"] <= au and e["source"] != "cloture"])
+    texte = ";".join(f"{c}:{v['debit']}:{v['credit']}" for c, v in sorted(b.items()))
+    return hashlib.sha256(texte.encode()).hexdigest()[:16]
+
+
+def derniere_cloture(racine: Path, copro: str) -> dict | None:
+    cl = charger(racine, copro)["clotures"]
+    return max(cl, key=lambda c: c["exercice"]) if cl else None
+
+
+def verifier_ouvert(racine: Path, copro: str, jour: date) -> None:
+    """Refuse une saisie datée d'un exercice clos."""
+    c = derniere_cloture(racine, copro)
+    if c and jour.isoformat() <= c["au"]:
+        raise ComptaInvalide(f"L'exercice {c['exercice']} est clos (comptes approuvés le "
+                             f"{date.fromisoformat(c['approuve_le']):%d/%m/%Y}) : une pièce datée du "
+                             f"{jour:%d/%m/%Y} ne peut plus y entrer. Datez-la du jour de sa réception, "
+                             "ou rouvrez l'exercice.")
+
+
+def cloturer_exercice(fiche: dict, racine_appels: Path, racine_data: Path, copro: str, exercice: int,
+                      approuve_le: date, aujourd_hui: date | None = None) -> dict:
+    """Clôt l'exercice approuvé en AG. Refuse tant qu'un contrôle des annexes n'est pas vert."""
+    import annexes
+    N = int(exercice)
+    jour = aujourd_hui or date.today()
+    st = charger(racine_data, copro)
+    if any(c["exercice"] == N for c in st["clotures"]):
+        raise ComptaInvalide(f"L'exercice {N} est déjà clos")
+    du, au = annexes.periode(fiche, N)
+    if approuve_le.isoformat() <= au:
+        raise ComptaInvalide("Les comptes s'approuvent en AG après la fin de l'exercice")
+    if approuve_le > jour:
+        raise ComptaInvalide("La date d'approbation ne peut pas être dans le futur")
+    der = derniere_cloture(racine_data, copro)
+    if der and der["exercice"] != N - 1:
+        raise ComptaInvalide(f"Clôturez les exercices dans l'ordre : le dernier clos est {der['exercice']}")
+    ouv = st["ouverture"]
+    if not der and ouv and ouv["date"] <= annexes.periode(fiche, N - 1)[0]:
+        raise ComptaInvalide(f"L'exercice {N - 1} est tenu dans Mitoyen : clôturez-le d'abord")
+    res = annexes.calculer(fiche, racine_appels, racine_data, copro, N, jour)
+    a_regler = [c["controle"] for c in res["controles"] if not c["ok"]]
+    if a_regler:
+        raise ComptaInvalide("Contrôles à régler avant de clore : " + " ; ".join(a_regler))
+    E = journal_complet(fiche, racine_appels, racine_data, copro)
+    cpc = annexes._cle_par_compte(budgets(fiche, racine_data, copro).get(N))
+    a1 = res["annexes"][0]
+    c = {"exercice": N, "du": du, "au": au, "approuve_le": approuve_le.isoformat(), "cloture_le": jour.isoformat(),
+         "empreinte": empreinte(E, au), "cle_par_compte": cpc,
+         "debiteurs": {n: str(m) for n, m in a1["listes"]["debiteurs"]},
+         "crediteurs": {n: str(m) for n, m in a1["listes"]["crediteurs"]}}
+    _ecrire(dossier(racine_data, copro) / "clotures.json", st["clotures"] + [c])
+    _journaliser(racine_data, copro, {"action": "cloture", "exercice": N, "le": jour.isoformat()})
+    return c
+
+
+def rouvrir_exercice(racine: Path, copro: str, exercice: int, motif: str, aujourd_hui: date | None = None) -> None:
+    """Rouvre le dernier exercice clos, pour corriger une erreur. La réouverture est tracée."""
+    der = derniere_cloture(racine, copro)
+    if not der or der["exercice"] != int(exercice):
+        raise ComptaInvalide("Seul le dernier exercice clos peut être rouvert")
+    if not (motif or "").strip():
+        raise ComptaInvalide("Indiquez pourquoi l'exercice est rouvert : la raison est conservée")
+    cl = [c for c in charger(racine, copro)["clotures"] if c["exercice"] != int(exercice)]
+    _ecrire(dossier(racine, copro) / "clotures.json", cl)
+    _journaliser(racine, copro, {"action": "reouverture", "exercice": int(exercice),
+                                 "le": (aujourd_hui or date.today()).isoformat(), "motif": motif.strip()[:300]})
+
+
+def _journaliser(racine: Path, copro: str, evenement: dict) -> None:
+    f = dossier(racine, copro) / "clotures_journal.json"
+    _ecrire(f, _lire(f, []) + [evenement])
+
+
+def historique_clotures(racine: Path, copro: str) -> list[dict]:
+    return _lire(dossier(racine, copro) / "clotures_journal.json", [])
+
+
+def journal_complet(fiche: dict, racine_appels: Path, racine_data: Path, copro: str) -> list[dict]:
+    """Le journal de toutes les données tenues par Mitoyen, clôtures comprises."""
+    import banque as B
+    import impayes as I
+    st = charger(racine_data, copro)
+    ops = B.charger_operations(racine_data, copro)
+    dues = I.echeances(racine_appels, racine_data, copro)
+    rap = I.rapprocher(fiche, ops, dues, I.charger_affectations(racine_data, copro))
+    return journal(fiche, {"ouverture": st["ouverture"], "dues": dues,
+                           "ajustements": I.charger_ajustements(racine_data, copro), "operations": ops,
+                           "rapprochement": rap, "factures": st["factures"], "depenses": st["depenses"],
+                           "clotures": st["clotures"]})
