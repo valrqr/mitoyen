@@ -3,9 +3,9 @@ import os
 import tempfile
 from pathlib import Path
 
-os.environ["MOTEUR_TOKEN"] = "test-token"
-os.environ["MOTEUR_OUT_DIR"] = tempfile.mkdtemp()
-os.environ["MOTEUR_DATA_DIR"] = tempfile.mkdtemp()
+os.environ.setdefault("MOTEUR_TOKEN", "test-token")
+os.environ.setdefault("MOTEUR_OUT_DIR", tempfile.mkdtemp())
+os.environ.setdefault("MOTEUR_DATA_DIR", tempfile.mkdtemp())
 
 import sys  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -596,11 +596,13 @@ def test_ag_jours_francs():
 
 def test_ag_de_bout_en_bout():
     complet = c.get(f"{AG}/ordre-du-jour-type", headers=H).json()["resolutions"]
-    assert [r["majorite"] for r in complet[:5]] == ["24", "24", "25", "25", "25"]
+    assert [r["majorite"] for r in complet[:6]] == ["24", "24", "24", "25", "25", "25"]   # bureau de séance en tête
+    assert complet[0]["titre"].startswith("Désignation du président de séance")
     # Les obligations encore à faire ajoutent leur projet de résolution, avec un texte à compléter
     ajoutees = [r for r in complet if "obligation" in r]
     assert ajoutees and all("[prestataire]" in r["texte"] for r in ajoutees)
-    odj = [r for r in complet if "obligation" not in r]
+    # (sans le bureau de séance, pour garder la numérotation des résolutions de ce scénario)
+    odj = [r for r in complet if "obligation" not in r and not r["titre"].startswith("Désignation du président")]
     corps = {"date": "2027-04-17", "heure": "18h30", "lieu": "Salle commune",
              "resolutions": odj + [{"titre": "Mise aux normes de l'ascenseur", "majorite": "24", "cle": "ascenseur"}]}
     r = c.post(AG, json=corps, headers=H)

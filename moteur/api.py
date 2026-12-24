@@ -122,6 +122,8 @@ import affiche_hall  # noqa: E402
 import plan_travaux  # noqa: E402
 import acces  # noqa: E402
 import courriel  # noqa: E402
+import alerte  # noqa: E402
+import mise_en_route  # noqa: E402
 import vente  # noqa: E402
 import banque  # noqa: E402
 import impayes  # noqa: E402
@@ -172,8 +174,9 @@ SECRET_SESSION = os.getenv("INTERFACE_SECRET") or (
 
 app = FastAPI(title="Moteur syndic IA", version="0.1.0",
               description="Prépare les documents du syndic. Le syndic valide, n8n envoie.")
+# Offre hébergée : l'appareil reste connecté 30 jours (et peut être déconnecté depuis « Mes appareils »)
 app.add_middleware(SessionMiddleware, secret_key=SECRET_SESSION, session_cookie="mitoyen_session",
-                   max_age=8 * 3600, same_site="lax", https_only=os.getenv("INTERFACE_HTTPS", "") == "1")
+                   max_age=(30 * 24 * 3600 if os.getenv("MITOYEN_ACCES", "") == "code" else 8 * 3600), same_site="lax", https_only=os.getenv("INTERFACE_HTTPS", "") == "1")
 
 
 cle_api = APIKeyHeader(name="X-API-Key", auto_error=False,
@@ -186,10 +189,36 @@ def mode_code() -> bool:
     return os.getenv("MITOYEN_ACCES", "") == "code"
 
 
+def code_actif() -> bool:
+    """Connexion par code e-mail en vigueur : offre hébergée, hors démonstration."""
+    return mode_code() and os.getenv("MITOYEN_DEMO", "") != "1"
+
+
+def session_valide(request: Request) -> bool:
+    """Connecté à l'interface web. Avec le code e-mail, l'appareil doit figurer encore dans la liste
+    des appareils du compte (« Déconnecter partout » prend effet immédiatement)."""
+    s = request.session
+    if not s.get("syndic"):
+        return False
+    if code_actif():
+        return acces.appareil_valide(DOSSIER_DATA, s.get("compte"), s.get("appareil"))
+    return True
+
+
+def copros_autorisees(request: Request) -> dict[str, str] | None:
+    """Les copropriétés du compte, lues à chaque requête (un accès retiré l'est aussitôt) ;
+    None avec le mot de passe unique ou en démonstration (toutes)."""
+    if not code_actif():
+        return None
+    compte = request.session.get("compte")
+    return acces.copros_de(DOSSIER_DATA, compte) if compte else (request.session.get("copros") or {})
+
+
 def verifier_cle(request: Request, x_api_key: str | None = Security(cle_api)) -> None:
-    if request.session.get("syndic"):          # connecté à l'interface web
+    if session_valide(request):          # connecté à l'interface web
         copro = request.path_params.get("copro")
-        if copro and mode_code() and copro not in (request.session.get("copros") or {}):
+        autorisees = copros_autorisees(request)
+        if copro and autorisees is not None and copro not in autorisees:
             raise HTTPException(404, "Copropriété inconnue")
         return
     if not TOKEN:
@@ -592,7 +621,7 @@ Coproprietaire = PathParam(..., pattern=ID_COPROPRIETAIRE)
 class ResolutionAG(BaseModel):
     titre: str = Field(..., min_length=3, max_length=200)
     texte: str = Field("", max_length=4000)
-    majorite: str = Field("24", description="24 | 25 | 26 | info (point d'information, sans vote)")
+    majorite: str = Field("24", description="24 | 25 | 26 | unanimite | info (point d'information, sans vote)")
     cle: str = Field("generales", description="Clé de répartition : seuls les copropriétaires concernés votent")
     montant: Decimal | None = Field(None, gt=0, le=10_000_000, description="Montant TTC engagé, s'il y en a un")
     echeances: int = Field(1, ge=1, le=12, description="Nombre d'appels de fonds pour ce montant")
@@ -625,11 +654,11 @@ def lister_ag(copro: str = Copro) -> list[dict]:
 
 
 @app.get("/copros/{copro}/ag/ordre-du-jour-type", dependencies=[Depends(verifier_cle)])
-def odj_type(copro: str = Copro) -> dict:
+def odj_type(copro: str = Copro, date_ag: date | None = None) -> dict:
     fiche = fiche_de(copro)
     adopte = (plan_travaux.plan_de(fiche) or {}).get("statut") == "adopte"
     return {"resolutions": assemblee.ordre_du_jour_type(
-                fiche, adopte, obligations.resolutions(obligations_de(copro, fiche, date.today()))),
+                fiche, adopte, obligations.resolutions(obligations_de(copro, fiche, date.today())), date_ag),
             "avertissement": "Majorités usuelles, à vérifier selon le règlement de copropriété et auprès de l'ADIL."}
 
 
@@ -2052,6 +2081,17 @@ from . import demo, interface  # noqa: E402
 
 # Mode démonstration (demo.mitoyen.app) : sans effet si MITOYEN_DEMO n'est pas à 1
 app.middleware("http")(demo.garde)
+
+
+@app.middleware("http")
+async def alerte_erreur(request: Request, call_next):
+    """Erreur non prévue : e-mail à l'administrateur (core/alerte.py), puis l'erreur suit son cours
+    (journal du service, page 500). Le message ne contient aucune donnée de copropriété."""
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        alerte.signaler(exc, request.method, alerte.modele_de_route(request.scope))
+        raise
 
 app.mount("/statique", interface.statiques, name="statique")
 app.include_router(interface.routeur)
