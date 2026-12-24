@@ -4,4 +4,5 @@
 <ul class="a-faire">
   {% for c in copros %}<li><a href="/app/{{ c }}"><strong>{{ c }}</strong></a></li>{% endfor %}
 </ul>
+{% if not demo %}<p><a href="/app/nouvelle">Ajouter une copropriété</a></p>{% endif %}
 {% endblock %}

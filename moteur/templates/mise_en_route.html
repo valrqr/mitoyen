@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% block titre %}Nouvelle copropriété{% endblock %}
+{% block contenu %}
+{% set nom_etape = dict(etapes)[etape] %}
+<p class="discret"><a href="/app">Vos copropriétés</a></p>
+<h1>Nouvelle copropriété</h1>
+
+<ol class="etapes-mise-en-route" aria-label="Étapes">
+  {% for cle, libelle in etapes %}
+  <li{% if cle == etape %} aria-current="step"{% endif %} class="{{ 'faite' if cle in faites }}{{ ' active' if cle == etape }}">
+    {% if cle in faites or cle == etape or loop.index0 == 0 %}<a href="/app/nouvelle/{{ ident }}/{{ cle }}">{{ libelle }}</a>{% else %}<span>{{ libelle }}</span>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+
+{% if erreurs %}
+<div class="message" role="alert">
+  <p><strong>À corriger avant de continuer</strong></p>
+  <ul>{% for e in erreurs %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% macro champ(nom) %}{{ v.get(nom, '') if v.get(nom) is not none else '' }}{% endmacro %}
+
+{% if etape == "depart" %}
+<p class="chapeau">Quelques questions, dans l'ordre où vous avez les réponses sous la main. Chaque étape est enregistrée : vous pouvez vous arrêter et reprendre plus tard.</p>
+<form class="formulaire" method="post">
+  <fieldset>
+    <legend>D'où partez-vous ?</legend>
+    {% for cle, libelle in departs.items() %}
+    <label class="choix-bloc"><input type="radio" name="depart" value="{{ cle }}" {% if v.depart == cle %}checked{% endif %} required> {{ libelle }}</label>
+    {% endfor %}
+  </fieldset>
+  <p class="discret">Ce choix ne change pas la fiche : il adapte la liste de ce qu'il restera à faire une fois la copropriété créée.</p>
+  <div><button type="submit">Continuer</button></div>
+</form>
+
+{% elif etape == "immeuble" %}
+<p class="chapeau">Les renseignements du règlement de copropriété et du registre national des copropriétés.</p>
+<form class="formulaire" method="post">
+  <fieldset>
+    <legend>L'immeuble</legend>
+    <label>Nom de la copropriété <input name="nom" value="{{ champ('nom') }}" required maxlength="120" placeholder="Résidence Les Mimosas"></label>
+    <label>Adresse <input name="adresse" value="{{ champ('adresse') }}" required maxlength="200" placeholder="12 rue des Exemples, 06000 Nice"></label>
+    <div class="deux-colonnes">
+      <label>Numéro au registre national <span class="discret">facultatif</span> <input name="immatriculation" value="{{ champ('immatriculation') }}" maxlength="20" placeholder="AA1-234-567"></label>
+      <label>Date du règlement de copropriété <span class="discret">facultatif</span> <input type="date" name="date_reglement" value="{{ champ('date_reglement') }}"></label>
+    </div>
+    <div class="deux-colonnes">
+      <label>Période de construction
+        <select name="periode_construction">
+          <option value="">Je ne sais pas</option>
+          {% for p in periodes %}<option value="{{ p }}" {% if v.periode_construction == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+        </select></label>
+      <label>Chauffage
+        <select name="chauffage">
+          <option value="individuel" {% if v.chauffage != "collectif" %}selected{% endif %}>Individuel</option>
+          <option value="collectif" {% if v.chauffage == "collectif" %}selected{% endif %}>Collectif</option>
+        </select></label>
+    </div>
+    <div class="deux-colonnes">
+      <label>Bâtiments <span class="discret">séparés par des virgules</span> <input name="batiments" value="{{ champ('batiments') or 'A' }}" maxlength="60"></label>
+      <label>Début de l'exercice comptable
+        <select name="exercice_debut">
+          {% set mois = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"] %}
+          {% for m in mois %}{% set val = "%02d-01"|format(loop.index) %}<option value="{{ val }}" {% if (v.exercice_debut or "01-01") == val %}selected{% endif %}>1er {{ m }}</option>{% endfor %}
+        </select></label>
+    </div>
+    <label class="choix-bloc"><input type="checkbox" name="personnel_employe" value="1" {% if v.personnel_employe %}checked{% endif %}> La copropriété emploie du personnel (gardien, employé d'immeuble)</label>
+  </fieldset>
+  <details>
+    <summary>Identifiant dans les adresses de Mitoyen</summary>
+    <label>Identifiant <span class="discret">proposé à partir du nom si vide</span> <input name="identifiant" value="{{ champ('identifiant') }}" maxlength="41" pattern="[a-z0-9][a-z0-9\-]*"></label>
+  </details>
+  <div><button type="submit">Continuer</button></div>
+</form>
+
+{% elif etape == "lots" %}
+<p class="chapeau">Recopiez l'état descriptif de division, qui figure dans le règlement de copropriété : chaque lot, son type et ses tantièmes.</p>
+<form class="formulaire pleine" method="post">
+  <input type="hidden" name="_lignes" value="{{ lignes.lots }}">
+  <fieldset>
+    <legend>Clés de répartition des charges</legend>
+    <p class="discret">La première est toujours les charges générales. Ajoutez les autres seulement si le règlement en prévoit (escalier, ascenseur, chauffage…).</p>
+    <table class="table saisie">
+      <thead><tr><th>Clé</th><th class="nombre">Base (total des tantièmes)</th></tr></thead>
+      <tbody>
+      {% for i in range(1, 5) %}
+      <tr>
+        <td><input name="cle_{{ i }}_libelle" value="{{ champ('cle_%d_libelle'|format(i)) or ('Charges générales' if i == 1 else '') }}" maxlength="60" {% if i == 1 %}readonly{% endif %} aria-label="Nom de la clé {{ i }}"></td>
+        <td class="nombre"><input name="cle_{{ i }}_base" value="{{ champ('cle_%d_base'|format(i)) or ('1000' if i == 1 and not v else '') }}" inputmode="numeric" size="8" aria-label="Base de la clé {{ i }}"></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </fieldset>
+  <fieldset>
+    <legend>Les lots</legend>
+    <table class="table saisie">
+      <thead><tr><th>N°</th><th>Type</th><th>Description</th><th class="nombre">Étage</th>
+        {% for i in range(1, 5) %}<th class="nombre">{{ (v.get('cle_%d_libelle'|format(i)) or ('Générales' if i == 1 else 'Clé %d'|format(i))) }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for i in range(1, lignes.lots + 1) %}
+      <tr>
+        <td><input name="lot_{{ i }}_numero" value="{{ champ('lot_%d_numero'|format(i)) }}" inputmode="numeric" size="4" aria-label="Numéro du lot, ligne {{ i }}"></td>
+        <td><select name="lot_{{ i }}_type" aria-label="Type, ligne {{ i }}">
+          {% for t in types_lot %}<option value="{{ t }}" {% if v.get('lot_%d_type'|format(i)) == t %}selected{% endif %}>{{ {"appartement": "Appartement", "local_commercial": "Local commercial", "cave": "Cave", "parking": "Parking", "garage": "Garage", "autre": "Autre"}[t] }}</option>{% endfor %}
+        </select></td>
+        <td><input name="lot_{{ i }}_desc" value="{{ champ('lot_%d_desc'|format(i)) }}" maxlength="60" {% if i == 1 %}placeholder="T3"{% endif %} aria-label="Description, ligne {{ i }}"></td>
+        <td class="nombre"><input name="lot_{{ i }}_etage" value="{{ champ('lot_%d_etage'|format(i)) }}" inputmode="numeric" size="3" aria-label="Étage, ligne {{ i }}"></td>
+        {% for k in range(1, 5) %}{% set cid = "generales" if k == 1 else "cle%d"|format(k) %}
+        <td class="nombre"><input name="lot_{{ i }}_{{ cid }}" value="{{ champ('lot_%d_%s'|format(i, cid)) }}" inputmode="numeric" size="6" aria-label="Tantièmes, clé {{ k }}, ligne {{ i }}"></td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p><button type="submit" name="action" value="ajouter_lots" class="secondaire">Ajouter 5 lignes</button> <span class="discret">Les lignes vides sont ignorées. Les caves et parkings sont des lots à part entière.</span></p>
+  </fieldset>
+  <div><button type="submit">Continuer</button></div>
+</form>
+
+{% elif etape == "coproprietaires" %}
+<p class="chapeau">Qui possède quoi. Un copropriétaire qui a plusieurs lots n'apparaît qu'une fois.</p>
+{% set lots_saisis = b.etapes.lots.lots %}
+<form class="formulaire pleine" method="post">
+  <input type="hidden" name="_lignes" value="{{ lignes.coproprietaires }}">
+  <fieldset>
+    <legend>Les copropriétaires</legend>
+    <table class="table saisie">
+      <thead><tr><th>Ligne</th><th>Nom</th><th>Adresse électronique</th><th>Envoi des documents</th><th>Grands caractères</th></tr></thead>
+      <tbody>
+      {% for i in range(1, lignes.coproprietaires + 1) %}
+      <tr>
+        <td>{{ i }}</td>
+        <td><input name="cp_{{ i }}_nom" value="{{ champ('cp_%d_nom'|format(i)) }}" maxlength="120" placeholder="Nom Prénom" aria-label="Nom, ligne {{ i }}"></td>
+        <td><input type="email" name="cp_{{ i }}_email" value="{{ champ('cp_%d_email'|format(i)) }}" maxlength="160" aria-label="Adresse électronique, ligne {{ i }}"></td>
+        <td><select name="cp_{{ i }}_envoi" aria-label="Envoi, ligne {{ i }}">
+          <option value="email" {% if v.get('cp_%d_envoi'|format(i)) != 'courrier' %}selected{% endif %}>Par mail</option>
+          <option value="courrier" {% if v.get('cp_%d_envoi'|format(i)) == 'courrier' %}selected{% endif %}>Par courrier</option>
+        </select></td>
+        <td><input type="checkbox" name="cp_{{ i }}_grands_caracteres" value="1" {% if v.get('cp_%d_grands_caracteres'|format(i)) %}checked{% endif %} aria-label="Grands caractères, ligne {{ i }}"></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p><button type="submit" name="action" value="ajouter_coproprietaires" class="secondaire">Ajouter 5 lignes</button></p>
+    <p class="discret">Un copropriétaire sans adresse électronique reçoit tout par courrier. Envoyer les convocations par mail suppose son accord écrit (loi du 10 juillet 1965, art. 42-1) : vous pourrez en garder la trace dans sa fiche.</p>
+  </fieldset>
+  <fieldset>
+    <legend>Le propriétaire de chaque lot</legend>
+    <p class="discret">Indiquez le numéro de ligne du copropriétaire, dans le tableau ci-dessus.</p>
+    <table class="table saisie">
+      <thead><tr><th>Lot</th><th>Description</th><th>Ligne du propriétaire</th></tr></thead>
+      <tbody>
+      {% for l in lots_saisis %}
+      <tr><td>{{ l.numero }}</td><td>{{ l.desc or l.type }}</td>
+        <td><input name="proprietaire_lot_{{ l.numero }}" value="{{ champ('proprietaire_lot_%d'|format(l.numero)) }}" inputmode="numeric" size="3" aria-label="Ligne du propriétaire du lot {{ l.numero }}"></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </fieldset>
+  <div><button type="submit">Continuer</button></div>
+</form>
+
+{% elif etape == "syndic" %}
+{% set cps = b.etapes.coproprietaires.coproprietaires %}
+<p class="chapeau">Ce que dit le procès-verbal de l'assemblée générale qui vous a désigné.</p>
+<form class="formulaire" method="post">
+  <fieldset>
+    <legend>Le syndic bénévole</legend>
+    <label>Syndic
+      <select name="syndic" required>
+        <option value="">Choisir</option>
+        {% for c in cps %}<option value="{{ c.id }}" {% if v.syndic == c.id %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
+      </select></label>
+    <div class="deux-colonnes">
+      <label>Début du mandat <input type="date" name="debut_mandat" value="{{ champ('debut_mandat') }}" required></label>
+      <label>Fin du mandat <input type="date" name="fin_mandat" value="{{ champ('fin_mandat') }}" required></label>
+    </div>
+    <p class="discret">Trois ans au plus. Le mandat se renouvelle par un nouveau vote de l'AG.</p>
+  </fieldset>
+  <fieldset>
+    <legend>Conseil syndical <span class="discret">facultatif</span></legend>
+    <div class="choix-ligne">
+      {% for c in cps %}<label><input type="checkbox" name="conseil" value="{{ c.id }}" {% if c.id in (v.conseil or []) %}checked{% endif %}> {{ c.nom }}</label>{% endfor %}
+    </div>
+    <label class="choix-bloc"><input type="checkbox" name="cooperatif" value="1" {% if v.cooperatif %}checked{% endif %}> Syndicat coopératif <span class="discret">(le syndic est élu par le conseil syndical parmi ses membres)</span></label>
+  </fieldset>
+  <div><button type="submit">Continuer</button></div>
+</form>
+
+{% elif etape == "budget" %}
+{% set cles = b.etapes.lots.cles %}
+<p class="chapeau">Le budget prévisionnel voté à la dernière AG, et les contrats en cours (assurance, ménage, entretien).</p>
+<form class="formulaire pleine" method="post">
+  <input type="hidden" name="_postes" value="{{ lignes.postes }}">
+  <input type="hidden" name="_contrats" value="{{ lignes.contrats }}">
+  <fieldset>
+    <legend>Budget prévisionnel</legend>
+    <label>Exercice <input name="exercice" value="{{ champ('exercice') or (jour.year + 1 if jour.month > 9 else jour.year) }}" inputmode="numeric" size="5" required></label>
+    <table class="table saisie">
+      <thead><tr><th>Poste</th><th>Clé</th><th class="nombre">Montant annuel (€)</th></tr></thead>
+      <tbody>
+      {% for i in range(1, lignes.postes + 1) %}
+      <tr>
+        <td><input name="poste_{{ i }}_libelle" value="{{ champ('poste_%d_libelle'|format(i)) }}" maxlength="80" placeholder="{{ ['Assurance immeuble', 'Électricité des parties communes', 'Ménage', 'Petites réparations', 'Frais bancaires', ''][i - 1] if i <= 6 else '' }}" aria-label="Poste, ligne {{ i }}"></td>
+        <td><select name="poste_{{ i }}_cle" aria-label="Clé, ligne {{ i }}">{% for c in cles %}<option value="{{ c.id }}" {% if v.get('poste_%d_cle'|format(i)) == c.id %}selected{% endif %}>{{ c.libelle }}</option>{% endfor %}</select></td>
+        <td class="nombre"><input name="poste_{{ i }}_montant" value="{{ champ('poste_%d_montant'|format(i)) }}" inputmode="decimal" size="9" aria-label="Montant, ligne {{ i }}"></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p><button type="submit" name="action" value="ajouter_postes" class="secondaire">Ajouter 5 lignes</button></p>
+  </fieldset>
+  <fieldset>
+    <legend>Fonds de travaux</legend>
+    <label>Cotisation annuelle (€) <input name="fonds_cotisation" value="{{ champ('fonds_cotisation') }}" inputmode="decimal" size="9" required></label>
+    <p class="discret">Au moins 5 % du budget prévisionnel (loi du 10 juillet 1965, art. 14-2). Le solde déjà constitué se reprend ensuite dans la comptabilité, onglet Ouverture.</p>
+  </fieldset>
+  <fieldset>
+    <legend>Contrats en cours <span class="discret">facultatif</span></legend>
+    <table class="table saisie">
+      <thead><tr><th>Objet</th><th>Prestataire</th><th class="nombre">Montant annuel (€)</th><th>Échéance</th><th class="nombre">Préavis (mois)</th><th>Tacite reconduction</th></tr></thead>
+      <tbody>
+      {% for i in range(1, lignes.contrats + 1) %}
+      <tr>
+        <td><input name="contrat_{{ i }}_objet" value="{{ champ('contrat_%d_objet'|format(i)) }}" maxlength="100" aria-label="Objet, ligne {{ i }}"></td>
+        <td><input name="contrat_{{ i }}_prestataire" value="{{ champ('contrat_%d_prestataire'|format(i)) }}" maxlength="100" aria-label="Prestataire, ligne {{ i }}"></td>
+        <td class="nombre"><input name="contrat_{{ i }}_montant" value="{{ champ('contrat_%d_montant'|format(i)) }}" inputmode="decimal" size="8" aria-label="Montant, ligne {{ i }}"></td>
+        <td><input type="date" name="contrat_{{ i }}_echeance" value="{{ champ('contrat_%d_echeance'|format(i)) }}" aria-label="Échéance, ligne {{ i }}"></td>
+        <td class="nombre"><input name="contrat_{{ i }}_preavis" value="{{ champ('contrat_%d_preavis'|format(i)) }}" inputmode="numeric" size="3" aria-label="Préavis, ligne {{ i }}"></td>
+        <td><input type="checkbox" name="contrat_{{ i }}_tacite" value="1" {% if v.get('contrat_%d_tacite'|format(i)) %}checked{% endif %} aria-label="Tacite reconduction, ligne {{ i }}"></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p><button type="submit" name="action" value="ajouter_contrats" class="secondaire">Ajouter 5 lignes</button></p>
+  </fieldset>
+  <div><button type="submit">Continuer</button></div>
+</form>
+
+{% elif etape == "verifier" %}
+{% set f = verif.fiche %}
+<p class="chapeau">{{ f.copropriete.nom }} : {{ f.copropriete.nb_lots_principaux }} logement{{ "s" if f.copropriete.nb_lots_principaux > 1 }} sur {{ f.copropriete.nb_lots_total }} lots, {{ f.coproprietaires|length }} copropriétaire{{ "s" if f.coproprietaires|length > 1 }}, budget de l'exercice {{ f.budget_previsionnel.exercice }} : {{ f.budget_previsionnel.postes|sum(attribute='montant')|euros }}.</p>
+
+{% if verif.erreurs %}
+<div class="message" role="alert">
+  <p><strong>La fiche n'est pas cohérente</strong></p>
+  <ul>{% for e in verif.erreurs %}<li>{{ e }}</li>{% endfor %}</ul>
+  <p>Revenez à l'étape concernée avec la barre des étapes.</p>
+</div>
+{% else %}
+<p>Tous les contrôles sont passés : tantièmes, propriétaires, mandat du syndic, fonds de travaux.</p>
+{% endif %}
+{% for a in verif.alertes %}<p class="discret">{{ a }}</p>{% endfor %}
+
+<h2>Ensuite, dans Mitoyen</h2>
+<ul class="a-faire">
+  {% for t in verif.a_faire %}<li><strong>{{ t.quoi }}</strong><br><span class="discret">{{ t.pourquoi }}</span></li>{% endfor %}
+</ul>
+
+<form method="post" action="/app/nouvelle/{{ ident }}/creer" class="creer">
+  <button type="submit" {% if verif.erreurs %}disabled{% endif %}>Créer la copropriété</button>
+</form>
+{% endif %}
+
+<form method="post" action="/app/nouvelle/{{ ident }}/abandonner" class="abandon">
+  <button type="submit" class="lien">Abandonner et supprimer le brouillon</button>
+</form>
+{% endblock %}

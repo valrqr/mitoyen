@@ -466,3 +466,19 @@ a .icone:last-child:not(:first-child) { margin-right: 0; margin-left: .4em; }
 .regles-affiche .case { display: grid; grid-template-columns: 1.3rem 1fr; gap: .4rem; align-items: start; font-weight: 400; }
 .regles-affiche .case input { margin-top: .25rem; }
 
+
+/* Mise en route d'une nouvelle copropriété */
+.etapes-mise-en-route { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem .5rem; padding: 0; margin: 0 0 1.4rem;
+  counter-reset: etape; }
+.etapes-mise-en-route li { counter-increment: etape; padding: .35rem .7rem; border: 1px solid var(--filet);
+  border-radius: var(--rayon); background: var(--papier); font-size: .95rem; }
+.etapes-mise-en-route li::before { content: counter(etape) ". "; color: var(--gris); }
+.etapes-mise-en-route li.faite::before { content: "✓ "; color: var(--encre); }
+.etapes-mise-en-route li.active { border-color: var(--encre); font-weight: 600; }
+.etapes-mise-en-route a { color: inherit; text-decoration: none; }
+.etapes-mise-en-route span { color: var(--gris); }
+.table.saisie td { padding: .35rem .4rem; }
+.table.saisie input:not([type=checkbox]), .table.saisie select { width: 100%; min-width: 3.5rem; }
+.choix-bloc { display: flex; align-items: center; gap: .5rem; margin: .35rem 0; }
+form.abandon { margin-top: 2rem; }
+form.creer { margin-top: 1.4rem; }

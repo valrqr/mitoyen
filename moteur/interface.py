@@ -22,9 +22,10 @@ import json
 import os
 import re
 import tempfile
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
@@ -162,16 +163,14 @@ def aujourdhui(request: Request) -> date:
 
 
 def connecte(request: Request) -> bool:
-    return bool(request.session.get("syndic"))
+    return A.session_valide(request)
 
 
 def copros_visibles(request: Request) -> list[str]:
     """Toutes les copropriétés avec le mot de passe unique ; celles du compte avec le code e-mail."""
     toutes = A.lister_copros()
-    if not A.mode_code():
-        return toutes
-    autorisees = request.session.get("copros") or {}
-    return [c for c in toutes if c in autorisees]
+    autorisees = A.copros_autorisees(request)
+    return toutes if autorisees is None else [c for c in toutes if c in autorisees]
 
 
 def page(request: Request, gabarit: str, copro: str | None = None, **ctx) -> HTMLResponse:
@@ -181,7 +180,7 @@ def page(request: Request, gabarit: str, copro: str | None = None, **ctx) -> HTM
         "copro": copro, "fiche": fiche, "copros": copros_visibles(request), "jour": aujourdhui(request),
         "jour_demo": None if demo.actif() else request.session.get("au"),
         "message": request.session.pop("message", None), "demo": demo.actif(), "demo_ouverte": demo.ouverte(),
-        "petite_copro": bool(fiche) and A.consultation.regime(fiche)["applicable"],
+        "petite_copro": bool(fiche) and A.consultation.regime(fiche)["applicable"], "mode_code": _code_actif(),
         "absence": A.absence.charger(A.DOSSIER_DATA, copro) if copro else None, **ctx})
 
 
@@ -213,7 +212,7 @@ def connexion_page(request: Request):
 
 def _code_actif() -> bool:
     """Connexion par code e-mail : offre hébergée, hors démonstration."""
-    return A.mode_code() and not demo.actif()
+    return A.code_actif()
 
 
 @routeur.post("/connexion", response_class=HTMLResponse)
@@ -269,9 +268,12 @@ def connexion_code(request: Request, code: str = Form(...)):
     if not c:
         return page(request, "connexion.html", erreur="Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.",
                     mode_code=True, etape="code", adresse=a)
+    suite = request.session.get("suite") if _suite_sure(request.session.get("suite")) else "/app"
     request.session.clear()
-    request.session.update({"syndic": True, "compte": a, "copros": c["copros"]})
-    return retour("/app")
+    appareil = A.acces.ouvrir_appareil(A.DOSSIER_DATA, a, request.headers.get("user-agent"))
+    request.session.update({"syndic": True, "compte": a, "copros": c["copros"], "appareil": appareil,
+                            "code_le": datetime.now().isoformat(timespec="seconds")})
+    return retour(suite)
 
 
 @routeur.post("/connexion/demo")
@@ -287,17 +289,253 @@ def connexion_demo(request: Request):
 
 @routeur.post("/deconnexion")
 def deconnexion(request: Request):
+    if _code_actif() and request.session.get("compte"):
+        A.acces.fermer_appareil(A.DOSSIER_DATA, request.session["compte"], ident=request.session.get("appareil"))
     request.session.clear()
     return retour("/app/connexion")
+
+
+# --------------------------------------------------------------------------- #
+# Mes appareils, et code redemandé pour les actions sensibles (offre hébergée)
+# --------------------------------------------------------------------------- #
+def _suite_sure(suite: str | None) -> bool:
+    """Une adresse de retour interne à l'application, jamais vers un autre site."""
+    return bool(suite) and re.fullmatch(r"/app(/[A-Za-z0-9_\-./]*)?(\?[A-Za-z0-9_=&\-.%]*)?", suite) is not None \
+        and "//" not in suite and ".." not in suite
+
+
+def exiger_confirmation(request: Request) -> None:
+    """Action sensible : avec le code e-mail, le dernier code doit dater de moins de 15 minutes,
+    sinon on le redemande puis on revient ici."""
+    if not _code_actif() or A.acces.confirmation_recente(request.session.get("code_le")):
+        return
+    suite = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    raise HTTPException(303, headers={"Location": f"/app/confirmer?suite={quote(suite, safe='/')}"})
+
+
+@routeur.get("/confirmer", response_class=HTMLResponse)
+def confirmer_page(request: Request, suite: str = "/app"):
+    exiger(request)
+    if not _code_actif():
+        raise HTTPException(404)
+    if not _suite_sure(suite):
+        suite = "/app"
+    a = request.session["compte"]
+    code = A.acces.demander_code(A.DOSSIER_DATA, A.SECRET_SESSION, a)
+    erreur = None
+    if code:
+        try:
+            A.courriel.envoyer(a, "Votre code de confirmation Mitoyen",
+                               f"Bonjour,\n\nPour confirmer une action sensible dans Mitoyen, saisissez ce code : {code}\n\n"
+                               "Il est valable 10 minutes et ne sert qu'une fois.\n"
+                               "Si vous n'êtes pas à l'origine de cette demande, ouvrez « Mes appareils » "
+                               "et déconnectez les appareils que vous ne reconnaissez pas.\n\nMitoyen")
+        except A.courriel.CourrielIndisponible:
+            erreur = "L'envoi du code a échoué. Réessayez dans quelques minutes."
+    else:
+        erreur = "Trop de codes demandés : patientez un quart d'heure avant d'en redemander un."
+    request.session["suite"] = suite
+    return page(request, "confirmer.html", erreur=erreur, adresse=a, suite=suite, onglet="confirmer")
+
+
+@routeur.post("/confirmer", response_class=HTMLResponse)
+def confirmer(request: Request, code: str = Form(...)):
+    exiger(request)
+    if not _code_actif():
+        raise HTTPException(404)
+    a = request.session["compte"]
+    suite = request.session.get("suite") if _suite_sure(request.session.get("suite")) else "/app"
+    if not A.acces.verifier_code(A.DOSSIER_DATA, A.SECRET_SESSION, a, code):
+        return page(request, "confirmer.html", erreur="Code incorrect ou expiré.", adresse=a, suite=suite,
+                    onglet="confirmer")
+    request.session["code_le"] = datetime.now().isoformat(timespec="seconds")
+    request.session.pop("suite", None)
+    return retour(suite)
+
+
+@routeur.get("/appareils", response_class=HTMLResponse)
+def appareils_page(request: Request):
+    exiger(request)
+    if not _code_actif():
+        raise HTTPException(404)
+    s = request.session
+    return page(request, "appareils.html", onglet="appareils",
+                appareils=A.acces.appareils(A.DOSSIER_DATA, s["compte"], s.get("appareil")))
+
+
+@routeur.post("/appareils/tous")
+def appareils_tous(request: Request):
+    exiger(request)
+    if not _code_actif():
+        raise HTTPException(404)
+    n = A.acces.fermer_tous(A.DOSSIER_DATA, request.session["compte"])
+    request.session.clear()
+    request.session["message"] = (f"{n} appareil{'s' if n > 1 else ''} déconnecté{'s' if n > 1 else ''}, "
+                                  "y compris celui-ci. Reconnectez-vous avec un nouveau code.")
+    return retour("/app/connexion")
+
+
+@routeur.post("/appareils/{cle}/fermer")
+def appareils_fermer(request: Request, cle: str):
+    exiger(request)
+    if not _code_actif() or not re.fullmatch(r"[a-f0-9]{32}", cle):
+        raise HTTPException(404)
+    s = request.session
+    courant = any(x["courant"] and x["cle"] == cle for x in A.acces.appareils(A.DOSSIER_DATA, s["compte"], s.get("appareil")))
+    if not A.acces.fermer_appareil(A.DOSSIER_DATA, s["compte"], cle=cle):
+        raise HTTPException(404)
+    if courant:
+        s.clear()
+        return retour("/app/connexion")
+    return retour("/app/appareils", "Appareil déconnecté.", request)
 
 
 @routeur.get("", response_class=HTMLResponse)
 def accueil(request: Request):
     exiger(request)
     copros = copros_visibles(request)
+    if not copros and not demo.actif():
+        return retour("/app/nouvelle")
     if len(copros) == 1:
         return retour(f"/app/{copros[0]}")
     return page(request, "choix.html", onglet="choix")
+
+
+# --------------------------------------------------------------------------- #
+# Mise en route d'une nouvelle copropriété (core/mise_en_route.py)
+# Déclarées avant /{copro} : « nouvelle » n'est jamais un identifiant de copropriété.
+# --------------------------------------------------------------------------- #
+MR = A.mise_en_route
+LIGNES_PAR_DEFAUT = {"lots": 6, "coproprietaires": 4, "postes": 6, "contrats": 3}
+
+
+def _proprietaire_brouillon(request: Request) -> str:
+    return request.session.get("compte") or "syndic"
+
+
+def _exiger_mise_en_route(request: Request) -> None:
+    exiger(request)
+    if demo.actif():
+        raise HTTPException(404)
+
+
+def _brouillon(request: Request, ident: str) -> dict:
+    try:
+        return MR.charger(A.DOSSIER_DATA, ident, _proprietaire_brouillon(request))
+    except KeyError:
+        raise HTTPException(404, "Mise en route introuvable") from None
+
+
+def _page_etape(request: Request, ident: str, b: dict, etape: str, v: dict | None = None,
+                erreurs: list[str] | None = None, plus: dict | None = None, statut: int = 200):
+    v = dict(v if v is not None else MR.a_plat(etape, b))
+    lignes = {}
+    for nom, defaut in LIGNES_PAR_DEFAUT.items():
+        cle = "_lignes" if nom in ("lots", "coproprietaires") else f"_{nom}"
+        deja = int(v.get(cle) or 0) if nom == etape or (etape == "budget" and nom in ("postes", "contrats")) else 0
+        lignes[nom] = max(defaut, deja) + int((plus or {}).get(nom, 0))
+    ctx = {"ident": ident, "b": b, "etape": etape, "v": v, "erreurs": erreurs or [], "lignes": lignes,
+           "etapes": MR.ETAPES, "faites": set(b["etapes"]), "departs": MR.DEPARTS, "types_lot": MR.TYPES_LOT,
+           "periodes": MR.PERIODES, "onglet": "nouvelle"}
+    if etape == "verifier":
+        ctx["verif"] = MR.verifier(b)
+    r = page(request, "mise_en_route.html", **ctx)
+    r.status_code = statut
+    return r
+
+
+@routeur.get("/nouvelle", response_class=HTMLResponse)
+def mise_en_route_debut(request: Request):
+    _exiger_mise_en_route(request)
+    ident = request.session.get("mise_en_route")
+    if ident:
+        try:
+            b = MR.charger(A.DOSSIER_DATA, ident, _proprietaire_brouillon(request))
+            return retour(f"/app/nouvelle/{ident}/{MR.etape_suivante(b)}")
+        except KeyError:
+            pass
+    ident = MR.nouveau(A.DOSSIER_DATA, _proprietaire_brouillon(request))
+    request.session["mise_en_route"] = ident
+    return retour(f"/app/nouvelle/{ident}/depart")
+
+
+@routeur.get("/nouvelle/{ident}/{etape}", response_class=HTMLResponse)
+def mise_en_route_etape(request: Request, ident: str, etape: str):
+    _exiger_mise_en_route(request)
+    b = _brouillon(request, ident)
+    if not MR.accessible(b, etape):
+        return retour(f"/app/nouvelle/{ident}/{MR.etape_suivante(b)}")
+    return _page_etape(request, ident, b, etape)
+
+
+@routeur.post("/nouvelle/{ident}/abandonner")
+def mise_en_route_abandon(request: Request, ident: str):
+    _exiger_mise_en_route(request)
+    _brouillon(request, ident)
+    MR.supprimer(A.DOSSIER_DATA, ident, _proprietaire_brouillon(request))
+    request.session.pop("mise_en_route", None)
+    return retour("/app", "Mise en route abandonnée : le brouillon est supprimé.", request)
+
+
+@routeur.post("/nouvelle/{ident}/creer")
+def mise_en_route_creer(request: Request, ident: str):
+    _exiger_mise_en_route(request)
+    b = _brouillon(request, ident)
+    if not MR.accessible(b, "verifier"):
+        return retour(f"/app/nouvelle/{ident}/{MR.etape_suivante(b)}")
+    try:
+        slug = MR.creer(b, A.DOSSIER_CONFIG)
+    except MR.SaisieInvalide as e:
+        return _page_etape(request, ident, b, "verifier", erreurs=e.erreurs, statut=422)
+    if A.mode_code() and request.session.get("compte"):
+        c = A.acces.donner_acces(A.DOSSIER_DATA, request.session["compte"], slug, "syndic")
+        request.session["copros"] = c["copros"]
+    MR.supprimer(A.DOSSIER_DATA, ident, _proprietaire_brouillon(request))
+    request.session.pop("mise_en_route", None)
+    return retour(f"/app/{slug}", "La copropriété est créée. Pensez aux coordonnées du compte bancaire séparé et aux "
+                  "dates des diagnostics (rubrique Obligations).", request)
+
+
+@routeur.post("/nouvelle/{ident}/{etape}", response_class=HTMLResponse)
+async def mise_en_route_enregistrer(request: Request, ident: str, etape: str):
+    _exiger_mise_en_route(request)
+    b = _brouillon(request, ident)
+    if etape not in dict(MR.ETAPES) or etape == "verifier" or not MR.accessible(b, etape):
+        raise HTTPException(404)
+    form = await request.form()
+    brut = {k: form.get(k) for k in form.keys()}
+    if etape == "syndic":
+        brut["conseil"] = form.getlist("conseil")
+    action = form.get("action") or ""
+    if action.startswith("ajouter_"):
+        quoi = action.removeprefix("ajouter_")
+        return _page_etape(request, ident, b, etape, v=brut, plus={quoi: 5})
+    et = b["etapes"]
+    try:
+        if etape == "depart":
+            valeurs = MR.lire_depart(brut)
+        elif etape == "immeuble":
+            deja = (et.get("immeuble") or {}).get("identifiant")
+            valeurs = MR.lire_immeuble(brut, set(A.lister_copros()) - {deja})
+        elif etape == "lots":
+            valeurs = MR.lire_lots(brut)
+        elif etape == "coproprietaires":
+            valeurs = MR.lire_coproprietaires(brut, et["lots"]["lots"])
+        elif etape == "syndic":
+            valeurs = MR.lire_syndic(brut, et["coproprietaires"]["coproprietaires"])
+        else:
+            valeurs = MR.lire_budget(brut, et["lots"]["cles"])
+    except MR.SaisieInvalide as e:
+        return _page_etape(request, ident, b, etape, v=brut, erreurs=e.erreurs, statut=422)
+    b = MR.enregistrer(A.DOSSIER_DATA, ident, _proprietaire_brouillon(request), etape, valeurs)
+    # Les lots ont changé : l'attribution des propriétaires est à refaire
+    if etape == "lots" and "coproprietaires" in b["etapes"]:
+        cp = b["etapes"]["coproprietaires"]
+        nums = {str(l["numero"]) for l in valeurs["lots"]}
+        if set(cp["proprietaires"]) != nums:
+            b["etapes"].pop("coproprietaires")
+            MR._ecrire(A.DOSSIER_DATA, ident, b)
+    return retour(f"/app/nouvelle/{ident}/{MR.etape_suivante(b)}")
 
 
 # --------------------------------------------------------------------------- #
@@ -632,7 +870,7 @@ def ag_creer(request: Request, copro: str, date_ag: date = Form(...), heure: str
     if odj_type:
         resolutions += [A.ResolutionAG(**{k: r[k] for k in ("titre", "majorite", "cout") if k in r},
                                        texte=r.get("texte", ""))
-                        for r in A.odj_type(copro)["resolutions"]]
+                        for r in A.odj_type(copro, date_ag)["resolutions"]]
     try:
         resolutions += [A.ResolutionAG(**question_saisie(l)) for l in autres.splitlines() if len(l.strip()) >= 3]
         corps = A.NouvelleAG(date=date_ag, heure=heure, lieu=lieu, titre=titre, visio=visio or None,
@@ -799,6 +1037,7 @@ async def coproprietaires_changement(request: Request, copro: str):
 def coproprietaires_fiche_yaml(request: Request, copro: str):
     """La fiche à jour, pour l'archiver ou remplacer config/<copro>.yaml (les commentaires ne suivent pas)."""
     exiger(request, copro)
+    exiger_confirmation(request)
     import yaml
     texte = ("# Fiche à jour exportée par Mitoyen le " + aujourdhui(request).isoformat()
              + " : base config/ + modifications faites dans l'interface.\n"
@@ -1274,6 +1513,7 @@ def transmission_page(request: Request, copro: str, erreur: str | None = None, f
 @routeur.post("/{copro}/transmission")
 async def transmission_creer(request: Request, copro: str):
     exiger(request, copro)
+    exiger_confirmation(request)
     form = {k: v for k, v in (await request.form()).items() if isinstance(v, str)}
     try:
         r = A.preparer_transmission(copro, form, aujourdhui(request))
@@ -1286,6 +1526,7 @@ async def transmission_creer(request: Request, copro: str):
 @routeur.get("/{copro}/transmission/{dossier}/{nom}.zip")
 def transmission_zip(request: Request, copro: str, dossier: str, nom: str):
     exiger(request, copro)
+    exiger_confirmation(request)
     if not re.fullmatch(r"\d{8}", dossier) or not re.fullmatch(r"dossier_transfert_[a-z0-9_-]+_\d{8}", nom):
         raise HTTPException(404)
     chemin = A.DOSSIER_SORTIE / copro / "transmission" / dossier / f"{nom}.zip"
