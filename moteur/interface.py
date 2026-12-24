@@ -1923,6 +1923,51 @@ def comptes_annexes_pdf(request: Request, copro: str, exercice: int):
                              "Cache-Control": "no-store"})
 
 
+@routeur.post("/{copro}/comptes/cloture")
+def comptes_cloture(request: Request, copro: str, exercice: int = Form(...), approuve_le: date = Form(...)):
+    exiger(request, copro)
+    cible = f"/app/{copro}/comptes/annexes?exercice={exercice}#cloture"
+    try:
+        A.compta.cloturer_exercice(A.fiche_de(copro), A.DOSSIER_SORTIE, A.DOSSIER_DATA, copro, exercice, approuve_le,
+                                   aujourdhui(request))
+    except A.compta.ComptaInvalide as e:
+        return retour(cible, f"Exercice {exercice} non clos : {e}", request)
+    return retour(cible, f"Exercice {exercice} clos : les charges sont réparties entre les copropriétaires, et "
+                  "l'exercice ne reçoit plus de pièce. Pensez à télécharger l'archive.", request)
+
+
+@routeur.post("/{copro}/comptes/cloture/rouvrir")
+def comptes_rouvrir(request: Request, copro: str, exercice: int = Form(...), motif: str = Form("")):
+    exiger(request, copro)
+    cible = f"/app/{copro}/comptes/annexes?exercice={exercice}#cloture"
+    try:
+        A.compta.rouvrir_exercice(A.DOSSIER_DATA, copro, exercice, motif, aujourdhui(request))
+    except A.compta.ComptaInvalide as e:
+        return retour(cible, str(e), request)
+    return retour(cible, f"Exercice {exercice} rouvert. La raison est conservée dans l'historique.", request)
+
+
+@routeur.get("/{copro}/comptes/export.zip")
+def comptes_export(request: Request, copro: str, exercice: int):
+    exiger(request, copro)
+    if not 2000 <= exercice <= 2100:
+        raise HTTPException(404)
+    import export_compta
+    fiche = A.fiche_de(copro)
+    jour = aujourdhui(request)
+    res = A.annexes.calculer(fiche, A.DOSSIER_SORTIE, A.DOSSIER_DATA, copro, exercice, jour)
+    E = A.compta.journal_complet(fiche, A.DOSSIER_SORTIE, A.DOSSIER_DATA, copro)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            pdf = A.annexes.generer_pdf(fiche, res, Path(d) / "annexes.pdf").read_bytes()
+    except Exception:                          # l'archive reste utile sans les annexes
+        pdf = None
+    z = export_compta.archive(fiche, E, exercice, res["du"], res["au"], res["controles"], res["cloture"], pdf, jour)
+    return Response(z, media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="comptes_{exercice}_{copro}.zip"',
+                             "Cache-Control": "no-store"})
+
+
 @routeur.post("/{copro}/comptes/budgets")
 def comptes_budget(request: Request, copro: str, exercice: int = Form(...), postes: str = Form(""),
                    retour_exercice: int = Form(...)):

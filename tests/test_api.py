@@ -2082,3 +2082,21 @@ def test_page_de_signalement_en_anglais_si_meuble_de_tourisme(monkeypatch):
     # Une erreur de saisie reste en anglais
     r = c.post(url, data={"categorie": "fuite", "niveau": "genant", "lieu": "", "description": "x", "langue": "en"})
     assert r.status_code == 422 and "Please say where the problem is." in r.text
+
+
+def test_interface_cloture_et_export():
+    """Comptabilité étapes 4 et 5 : la clôture refuse tant qu'un contrôle est rouge ; l'export marche toujours."""
+    import io
+    import zipfile
+    n = TestClient(app)
+    n.post("/app/connexion", data={"mot_de_passe": os.environ["MOTEUR_TOKEN"]})
+    t = n.get("/app/mimosas/comptes/annexes", params={"exercice": 2027}).text
+    assert 'id="cloture"' in t and "export.zip?exercice=2027" in t
+    r = n.post("/app/mimosas/comptes/cloture", data={"exercice": "2027", "approuve_le": "2027-06-01"})
+    assert r.status_code == 200 and "non clos" in r.text
+    z = n.get("/app/mimosas/comptes/export.zip", params={"exercice": 2027})
+    assert z.status_code == 200 and z.headers["content-type"] == "application/zip"
+    noms = zipfile.ZipFile(io.BytesIO(z.content)).namelist()
+    assert {"journal_2027.txt", "balance_2027.csv", "grand_livre_2027.csv", "LISEZMOI.txt"} <= set(noms)
+    r = n.post("/app/mimosas/comptes/cloture/rouvrir", data={"exercice": "2027", "motif": "test"})
+    assert r.status_code == 200 and "Seul le dernier exercice clos" in r.text
