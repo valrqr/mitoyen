@@ -65,4 +65,6 @@ Avec le moteur lancé, `bash scripts/demo_travaux.sh` crée un dossier sur la co
 
 ## Ta propre copropriété
 
-Copier `config/mimosas.yaml` sous un autre nom (par exemple `config/ma-copro.yaml`) et le remplir : lots, tantièmes, copropriétaires, budget, contrats. Ces fichiers sont exclus du dépôt par le `.gitignore` : seule la fiche fictive des Mimosas est publiée.
+Le plus simple : l'assistant de mise en route de l'interface (`/app/nouvelle`, lien « Ajouter une copropriété »), qui écrit la fiche une fois contrôlée. Voir [interface.md](interface.md#créer-une-copropriété).
+
+À la main : copier `config/mimosas.yaml` sous un autre nom (par exemple `config/ma-copro.yaml`) et le remplir : lots, tantièmes, copropriétaires, budget, contrats. Ces fichiers sont exclus du dépôt par le `.gitignore` : seule la fiche fictive des Mimosas est publiée.

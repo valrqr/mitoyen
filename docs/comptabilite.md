@@ -116,5 +116,5 @@ Plus tard, avec l'accord de chaque copropriété, un repère anonyme entre copro
 | 1. Socle | Plan comptable, journal recalculé, balance, grand livre, contrôles | Fait |
 | 2. Interface | Saisie des factures et des soldes d'ouverture, affectation des dépenses, balance à l'écran | Fait |
 | 3. Annexes | Les 5 annexes réglementaires jointes à la convocation de l'AG (état financier, compte de gestion général, budget voté et réalisé, travaux, opérations non soldées) | Fait |
-| 4. Clôture | Répartition des charges réelles par clé et par lot, régularisation des provisions, verrouillage de l'exercice approuvé | À faire |
-| 5. Export | Journal et balance en CSV pour un expert-comptable ou un contrôleur des comptes | À faire |
+| 4. Clôture | Répartition des charges réelles par clé et par lot, régularisation des provisions, verrouillage de l'exercice approuvé (refusée tant qu'un contrôle des annexes n'est pas vert ; réouverture possible) | Fait |
+| 5. Export | Une archive ZIP lisible sans Mitoyen : journal au format FEC, balance et grand livre en CSV, annexes en PDF, fichier LISEZMOI (écran Annexes, « Exporter l'exercice ») | Fait |

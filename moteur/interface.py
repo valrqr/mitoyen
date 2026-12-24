@@ -1971,6 +1971,7 @@ def comptes_rouvrir(request: Request, copro: str, exercice: int = Form(...), mot
 @routeur.get("/{copro}/comptes/export.zip")
 def comptes_export(request: Request, copro: str, exercice: int):
     exiger(request, copro)
+    exiger_confirmation(request)
     if not 2000 <= exercice <= 2100:
         raise HTTPException(404)
     import export_compta

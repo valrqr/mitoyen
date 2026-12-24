@@ -24,6 +24,22 @@ Le moteur sert aussi une interface web, à l'adresse `/app`. Pas d'application �
 
 <p align="center"><img src="apercu_plan_interface.png" alt="Le plan de travaux : financement année par année et simulateur de cotisation" width="760"></p>
 
+## Créer une copropriété
+
+L'assistant de mise en route (`/app/nouvelle`, lien « Ajouter une copropriété » ; un compte sans copropriété y arrive directement) remplace l'écriture à la main de `config/<copro>.yaml` :
+
+| Étape | Ce qu'on saisit |
+|---|---|
+| Point de départ | Reprise d'un syndic sortant, départ sans transmission, ou copropriété nouvelle : la liste « ensuite » de la dernière étape en dépend |
+| L'immeuble | Nom, adresse, numéro du registre national, période de construction, chauffage, bâtiments, début de l'exercice |
+| Les lots | L'état descriptif de division : numéro, type, étage, tantièmes de chaque clé ; la somme est contrôlée contre la base de chaque clé |
+| Les copropriétaires | Noms, adresses électroniques, mode d'envoi, grands caractères, puis le propriétaire de chaque lot |
+| Le syndic | Le syndic bénévole, les dates du mandat (3 ans au plus), le conseil syndical, syndicat coopératif ou non |
+| Budget et contrats | Le budget prévisionnel voté, le fonds de travaux (5 % au moins), les contrats en cours |
+| Vérifier et créer | Les contrôles de la fiche complète, puis ce qu'il restera à faire dans Mitoyen |
+
+Chaque étape est enregistrée dans un brouillon (`data/_mise_en_route/`) : on peut s'arrêter et reprendre. La fiche est écrite une seule fois, jamais par-dessus une fiche existante ; ensuite, tout passe par le journal décrit ci-dessous. Les coordonnées bancaires ne se saisissent pas dans l'assistant. Indisponible en mode démonstration.
+
 ## Modifier la fiche sans toucher au fichier
 
 La fiche de la copropriété (`config/<copro>.yaml`) reste la base. Ce que le syndic modifie dans l'interface
@@ -128,7 +144,22 @@ Le lien « Plan de relève », en bas du menu, prépare la suite si le syndic de
 | `INTERFACE_SUPPORT` | Facultatif : l'adresse du support technique affichée dans la page « Aide ». Vide (installation autonome) : l'aide renvoie vers le dépôt du projet |
 | `INTERFACE_SECRET` | Facultatif : la clé qui signe les sessions (sinon dérivée de `MOTEUR_TOKEN`) |
 
-La connexion ouvre une session signée de 8 heures. Elle donne accès aux mêmes routes que la clé d'API, ce qui permet d'ouvrir les PDF depuis l'interface. Le cookie est en `SameSite=Lax` : un formulaire posté depuis un autre site n'emporte pas la session.
+Avec le mot de passe unique (auto-hébergement), la connexion ouvre une session signée de 8 heures. Elle donne accès aux mêmes routes que la clé d'API, ce qui permet d'ouvrir les PDF depuis l'interface. Le cookie est en `SameSite=Lax` : un formulaire posté depuis un autre site n'emporte pas la session.
+
+### Offre hébergée : code par e-mail et appareils
+
+Avec `MITOYEN_ACCES=code`, chaque personne a un compte (son adresse e-mail) et un rôle par copropriété : syndic, suppléant ou conseil syndical (`scripts/acces.py ajouter|retirer|lister`). Pas de mot de passe :
+
+- un code à 6 chiffres est envoyé par e-mail (`SMTP_*`) : valable 10 minutes, à usage unique, conservé haché, 5 essais, 3 codes par quart d'heure ; la réponse est la même que l'adresse ait un compte ou non ;
+- l'appareil reste ensuite connecté 30 jours. Il est enregistré côté serveur (une empreinte et un libellé comme « Firefox sur Mac », ni adresse IP ni navigateur complet) : la page **Mes appareils** permet d'en déconnecter un, ou tous d'un coup, avec effet immédiat, API comprise ;
+- les copropriétés du compte sont relues à chaque requête : un accès retiré l'est aussitôt ;
+- pour les exports complets (fiche, dossier de transfert, archive comptable), le code est redemandé s'il date de plus de 15 minutes.
+
+| Réglage (`.env`) | Rôle |
+|---|---|
+| `MITOYEN_ACCES` | `code` pour l'offre hébergée ; vide pour le mot de passe unique |
+| `SMTP_HOTE`, `SMTP_PORT`, `SMTP_UTILISATEUR`, `SMTP_MOT_DE_PASSE`, `SMTP_EXPEDITEUR` | L'envoi des e-mails (STARTTLS) |
+| `ALERTE_ADRESSE`, `MITOYEN_INSTANCE` | Facultatif : un e-mail à chaque erreur serveur, sans donnée de copropriété (une même erreur au plus une fois par heure, 10 par heure en tout) |
 
 ## Modules complémentaires
 
