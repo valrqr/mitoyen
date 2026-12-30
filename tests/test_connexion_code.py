@@ -216,3 +216,17 @@ def test_pas_de_redirection_vers_un_autre_site(heberge, monkeypatch):
         code = re.search(r"\b(\d{6})\b", heberge[-1][1]).group(1)
         r = n.post("/app/confirmer", data={"code": code}, follow_redirects=False)
         assert r.headers["location"] == "/app", suite
+
+
+def test_routes_globales_reservees_a_la_cle_d_api(heberge):
+    """Revue du 30/12 : un compte limité à « mimosas » ne voit pas les autres copros par les routes globales."""
+    n, _ = _connecter(heberge)
+    for url in ("/copros", "/echeancier", "/rappels-ag"):
+        r = n.get(url)
+        assert r.status_code == 401, url
+        assert "tilleuls" not in r.text
+    assert n.get("/copros/mimosas/echeancier").status_code == 200
+    assert n.get("/copros/tilleuls/echeancier").status_code == 404
+    cle = {"X-API-Key": os.environ["MOTEUR_TOKEN"]}
+    assert "tilleuls" in TestClient(app).get("/echeancier", headers=cle).text     # n8n, inchangé
+    assert TestClient(app).get("/copros", headers={"X-API-Key": "mauvaise"}).status_code == 401

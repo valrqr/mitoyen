@@ -2,7 +2,7 @@
 {% block contenu %}
 <h1>Vos copropriétés</h1>
 <ul class="a-faire">
-  {% for c in copros %}<li><a href="/app/{{ c }}"><strong>{{ c }}</strong></a></li>{% endfor %}
+  {% for c in copros %}<li><a href="/app/{{ c }}"><strong>{{ noms.get(c, c) }}</strong></a></li>{% endfor %}
 </ul>
 {% if not demo %}<p><a href="/app/nouvelle">Ajouter une copropriété</a></p>{% endif %}
 {% endblock %}

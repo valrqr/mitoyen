@@ -94,6 +94,7 @@ from __future__ import annotations
 
 import json
 import hashlib
+import hmac
 import os
 import re
 import secrets
@@ -218,12 +219,17 @@ def verifier_cle(request: Request, x_api_key: str | None = Security(cle_api)) ->
     if session_valide(request):          # connecté à l'interface web
         copro = request.path_params.get("copro")
         autorisees = copros_autorisees(request)
-        if copro and autorisees is not None and copro not in autorisees:
-            raise HTTPException(404, "Copropriété inconnue")
-        return
+        if autorisees is None:           # mot de passe unique ou démonstration : toutes les copros
+            return
+        if copro:
+            if copro not in autorisees:
+                raise HTTPException(404, "Copropriété inconnue")
+            return
+        # Route globale (/copros, /echeancier, /rappels-ag) : elle couvre toutes les copropriétés,
+        # donc réservée à la clé d'API (n8n) quand chaque compte ne voit que les siennes.
     if not TOKEN:
         raise HTTPException(500, "MOTEUR_TOKEN n'est pas défini côté moteur")
-    if x_api_key != TOKEN:
+    if not hmac.compare_digest((x_api_key or "").encode(), TOKEN.encode()):
         raise HTTPException(401, "Clé d'API invalide ou absente (en-tête X-API-Key)")
 
 

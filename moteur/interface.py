@@ -219,12 +219,27 @@ def _code_actif() -> bool:
 def connexion(request: Request, mot_de_passe: str = Form(...)):
     if _code_actif():
         raise HTTPException(404)
+    ip = request.client.host if request.client else "?"
+    maintenant = datetime.now()
+    echecs = [t for t in _ECHECS_MOT_DE_PASSE.get(ip, []) if t > maintenant - FENETRE_ESSAIS]
+    if len(echecs) >= ESSAIS_MOT_DE_PASSE:
+        _ECHECS_MOT_DE_PASSE[ip] = echecs
+        return page(request, "connexion.html", erreur="Trop d'essais : réessayez dans 15 minutes.")
     attendu = mot_de_passe_attendu()
     if attendu and hmac.compare_digest(mot_de_passe.encode(), attendu.encode()):
+        _ECHECS_MOT_DE_PASSE.pop(ip, None)
         request.session.clear()
         request.session["syndic"] = True
         return retour("/app", None)
+    _ECHECS_MOT_DE_PASSE[ip] = echecs + [maintenant]
     return page(request, "connexion.html", erreur="Mot de passe incorrect.")
+
+
+# Mot de passe unique : 10 échecs par adresse IP et par quart d'heure au plus (en mémoire :
+# un seul processus uvicorn ; l'IP réelle vient de Caddy par --proxy-headers).
+ESSAIS_MOT_DE_PASSE = 10
+FENETRE_ESSAIS = timedelta(minutes=15)
+_ECHECS_MOT_DE_PASSE: dict[str, list[datetime]] = {}
 
 
 MESSAGE_CODE = ("Si cette adresse a accès à Mitoyen, un code à 6 chiffres vient de lui être envoyé. "
@@ -398,7 +413,13 @@ def accueil(request: Request):
         return retour("/app/nouvelle")
     if len(copros) == 1:
         return retour(f"/app/{copros[0]}")
-    return page(request, "choix.html", onglet="choix")
+    noms = {}
+    for c in copros:
+        try:
+            noms[c] = A.fiche_de(c)["copropriete"]["nom"]
+        except Exception:                # fiche illisible : l'identifiant suffit
+            noms[c] = c
+    return page(request, "choix.html", onglet="choix", noms=noms)
 
 
 # --------------------------------------------------------------------------- #
