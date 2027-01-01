@@ -1772,7 +1772,7 @@ def test_interface_comptes_consultables():
     n = _navigateur()
     n.post("/app/connexion", data={"mot_de_passe": os.environ["MOTEUR_TOKEN"]})
     try:
-        r = n.post("/app/tilleuls/comptes/factures", data={"fournisseur": "Plomberie Exemple", "date": f"{date.today().year}-01-15",
+        r = n.post("/app/tilleuls/comptes/factures", data={"fournisseur": "Plomberie Exemple", "date": date.today().isoformat(),
                    "montant": "240,00", "compte": "615"}, files={"piece": ("facture.pdf", b.getvalue(), "application/pdf")})
         assert "Pièce jointe." in r.text
         p = n.get("/app/tilleuls/comptes/pieces").text
